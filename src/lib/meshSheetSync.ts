@@ -26,7 +26,7 @@ interface MeshMasterRow {
   imageUrl: string | null
 }
 
-async function fetchMeshMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, MeshMasterRow[]>> {
+export async function fetchMeshMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, MeshMasterRow[]>> {
   const result = new Map<string, MeshMasterRow[]>()
   bodegas.forEach(b => result.set(b, []))
   if (bodegas.length === 0) return result
@@ -63,7 +63,7 @@ function imageFormula(url: string | null): string {
   return url ? `=IMAGE("${url}",4,100,100)` : ''
 }
 
-function sortMeshRows(rows: MeshMasterRow[]): MeshMasterRow[] {
+export function sortMeshRows(rows: MeshMasterRow[]): MeshMasterRow[] {
   return [...rows].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))
 }
 

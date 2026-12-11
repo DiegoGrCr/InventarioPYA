@@ -25,7 +25,7 @@ interface CenefaMasterRow {
   stock: number
 }
 
-async function fetchCenefaMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, CenefaMasterRow[]>> {
+export async function fetchCenefaMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, CenefaMasterRow[]>> {
   const result = new Map<string, CenefaMasterRow[]>()
   bodegas.forEach(b => result.set(b, []))
   if (bodegas.length === 0) return result
@@ -56,7 +56,7 @@ async function fetchCenefaMasterData(supabase: ReturnType<typeof createPlainSupa
   return result
 }
 
-function sortCenefaRows(rows: CenefaMasterRow[]): CenefaMasterRow[] {
+export function sortCenefaRows(rows: CenefaMasterRow[]): CenefaMasterRow[] {
   return [...rows].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))
 }
 

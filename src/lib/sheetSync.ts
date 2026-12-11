@@ -45,7 +45,7 @@ export function isFullyEditableBodega(bodega: string): boolean {
 
 // -------- Datos maestros (BDD → qué DEBERÍA haber en cada hoja) --------
 
-interface MasterRow {
+export interface MasterRow {
   productId: string
   name: string
   brand: string
@@ -65,7 +65,7 @@ interface MasterRow {
 // completas + piezas sueltas (ej. 27 piezas con 8 piezas/caja = 3 cajas + 3
 // sueltas) en vez de un solo número — así se puede reflejar "0 cajas pero sí
 // hay piezas sueltas" y editar cada parte por separado.
-function stockToBoxesAndPieces(row: Pick<MasterRow, 'stock' | 'saleUnit' | 'piezas'>): { cajas: number; piezasSueltas: number | '' } {
+export function stockToBoxesAndPieces(row: Pick<MasterRow, 'stock' | 'saleUnit' | 'piezas'>): { cajas: number; piezasSueltas: number | '' } {
   if (row.saleUnit === 'pieza' && row.piezas && row.piezas > 0) {
     return { cajas: Math.floor(row.stock / row.piezas), piezasSueltas: row.stock % row.piezas }
   }
@@ -79,7 +79,7 @@ function boxesAndPiecesToStock(cajas: number, piezasSueltas: number, saleUnit: '
   return cajas
 }
 
-async function fetchMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, MasterRow[]>> {
+export async function fetchMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, MasterRow[]>> {
   const result = new Map<string, MasterRow[]>()
   bodegas.forEach(b => result.set(b, []))
   if (bodegas.length === 0) return result

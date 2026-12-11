@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createBanoProduct, updateBanoProduct } from '@/actions/banos'
 import { uploadImage } from '@/actions/uploads'
+import { getPastedImage, prepareImage } from '@/lib/imageClipboard'
 import { BanoProduct, WAREHOUSES } from '@/lib/types'
 import { Camera, Loader2, Save, CheckCircle } from 'lucide-react'
 
@@ -29,7 +30,7 @@ export default function BanoForm({ bano }: BanoFormProps) {
     setUploading(true)
     setUploadError('')
     try {
-      const result = await uploadImage(file, 'banos')
+      const result = await uploadImage(await prepareImage(file), 'banos')
       if ('error' in result) {
         setUploadError(result.error)
         setPreview(bano?.image_url || null)
@@ -57,8 +58,7 @@ export default function BanoForm({ bano }: BanoFormProps) {
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       if (uploading) return
-      const item = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image/'))
-      const file = item?.getAsFile()
+      const file = getPastedImage(e)
       if (!file) return
       e.preventDefault()
       processImageFile(file)

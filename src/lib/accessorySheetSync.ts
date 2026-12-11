@@ -25,7 +25,7 @@ interface AccessoryMasterRow {
   stock: number
 }
 
-async function fetchAccessoryMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, AccessoryMasterRow[]>> {
+export async function fetchAccessoryMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, AccessoryMasterRow[]>> {
   const result = new Map<string, AccessoryMasterRow[]>()
   bodegas.forEach(b => result.set(b, []))
   if (bodegas.length === 0) return result
@@ -55,7 +55,7 @@ async function fetchAccessoryMasterData(supabase: ReturnType<typeof createPlainS
 // propia corrida consecutiva y se pueda fusionar (ver
 // buildAccessoryBrandMergeRequestsForGroups) — mismo motivo que formato
 // en sortByFormatoThenName (inventoryGrouping.ts).
-function sortAccessoryRows(rows: AccessoryMasterRow[]): AccessoryMasterRow[] {
+export function sortAccessoryRows(rows: AccessoryMasterRow[]): AccessoryMasterRow[] {
   return [...rows].sort((a, b) =>
     a.category.localeCompare(b.category) || (a.brand || 'Sin marca').localeCompare(b.brand || 'Sin marca') || a.name.localeCompare(b.name)
   )

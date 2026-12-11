@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createAccessory, updateAccessory } from '@/actions/accessories'
 import { uploadImage } from '@/actions/uploads'
+import { getPastedImage, prepareImage } from '@/lib/imageClipboard'
 import { Accessory, WAREHOUSES } from '@/lib/types'
 import { Camera, Loader2, Save, CheckCircle } from 'lucide-react'
 
@@ -41,7 +42,7 @@ export default function AccessoryForm({ accessory, bodegaStock = [] }: Accessory
     setUploadError('')
     try {
       const folder = category === 'adhesivo' ? 'adhesivos' : 'boquillas'
-      const result = await uploadImage(file, folder)
+      const result = await uploadImage(await prepareImage(file), folder)
       if ('error' in result) {
         setUploadError(result.error)
         setPreview(accessory?.image_url || null)
@@ -69,8 +70,7 @@ export default function AccessoryForm({ accessory, bodegaStock = [] }: Accessory
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       if (uploading) return
-      const item = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image/'))
-      const file = item?.getAsFile()
+      const file = getPastedImage(e)
       if (!file) return
       e.preventDefault()
       processImageFile(file)

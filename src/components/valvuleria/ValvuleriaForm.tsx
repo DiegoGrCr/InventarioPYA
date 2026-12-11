@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createValvuleria, updateValvuleria } from '@/actions/valvuleria'
 import { uploadImage } from '@/actions/uploads'
+import { getPastedImage, prepareImage } from '@/lib/imageClipboard'
 import { Valvuleria, WAREHOUSES } from '@/lib/types'
 import { Camera, Loader2, Save, CheckCircle } from 'lucide-react'
 
@@ -39,7 +40,7 @@ export default function ValvuleriaForm({ item, bodegaStock = [] }: ValvuleriaFor
     setUploading(true)
     setUploadError('')
     try {
-      const result = await uploadImage(file, 'valvuleria')
+      const result = await uploadImage(await prepareImage(file), 'valvuleria')
       if ('error' in result) {
         setUploadError(result.error)
         setPreview(item?.image_url || null)
@@ -67,8 +68,7 @@ export default function ValvuleriaForm({ item, bodegaStock = [] }: ValvuleriaFor
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       if (uploading) return
-      const pasteItem = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image/'))
-      const file = pasteItem?.getAsFile()
+      const file = getPastedImage(e)
       if (!file) return
       e.preventDefault()
       processImageFile(file)

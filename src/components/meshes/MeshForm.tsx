@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createMesh, updateMesh, findMeshesByName } from '@/actions/meshes'
 import { uploadImage } from '@/actions/uploads'
+import { getPastedImage, prepareImage } from '@/lib/imageClipboard'
 import { Brand, Size, Mesh, WAREHOUSES } from '@/lib/types'
 import { Camera, Loader2, Save, CheckCircle, AlertTriangle } from 'lucide-react'
 
@@ -69,7 +70,7 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
     setUploading(true)
     setUploadError('')
     try {
-      const result = await uploadImage(file, 'mallas')
+      const result = await uploadImage(await prepareImage(file), 'mallas')
       if ('error' in result) {
         setUploadError(result.error)
         setPreview(null)
@@ -97,8 +98,7 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       if (uploading) return
-      const item = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image/'))
-      const file = item?.getAsFile()
+      const file = getPastedImage(e)
       if (!file) return
       e.preventDefault()
       processImageFile(file)
@@ -164,7 +164,7 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
           <label className="image-upload" style={{ cursor: uploading ? 'wait' : 'pointer' }}>
             <div className="image-upload-icon">{uploading ? <Loader2 size={32} className="spin" /> : <Camera size={32} />}</div>
             <p>{uploading ? 'Subiendo imagen...' : 'Click para subir, o pega con Ctrl+V'}</p>
-            <small>JPG, PNG. Max 5MB</small>
+            <small>Copia la foto (o haz una captura) y pega aquí con Ctrl+V</small>
             <input
               type="file"
               name="image_file"

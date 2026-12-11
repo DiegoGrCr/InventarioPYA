@@ -24,7 +24,7 @@ interface ValvuleriaMasterRow {
   comments: string | null
 }
 
-async function fetchValvuleriaMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, ValvuleriaMasterRow[]>> {
+export async function fetchValvuleriaMasterData(supabase: ReturnType<typeof createPlainSupabaseClient>, bodegas: string[]): Promise<Map<string, ValvuleriaMasterRow[]>> {
   const result = new Map<string, ValvuleriaMasterRow[]>()
   bodegas.forEach(b => result.set(b, []))
   if (bodegas.length === 0) return result
@@ -57,7 +57,7 @@ function imageFormula(url: string | null): string {
   return url ? `=IMAGE("${url}",4,100,100)` : ''
 }
 
-function sortValvuleriaRows(rows: ValvuleriaMasterRow[]): ValvuleriaMasterRow[] {
+export function sortValvuleriaRows(rows: ValvuleriaMasterRow[]): ValvuleriaMasterRow[] {
   return [...rows].sort((a, b) => (a.brand || 'Sin marca').localeCompare(b.brand || 'Sin marca') || a.name.localeCompare(b.name))
 }
 

@@ -367,6 +367,23 @@ export default function InventoryTable({ products, meshes, cenefas, banos, acces
   const exportToExcel = async () => {
     setExporting(true)
     try {
+      // Por bodega: se genera en el servidor con el mismo formato que el
+      // archivo de Google Sheets de esa bodega (pestañas por marca, fotos…).
+      if (exportScope === 'bodega' && selectedBodega) {
+        const res = await fetch(`/api/export/bodega?bodega=${encodeURIComponent(selectedBodega)}`)
+        if (!res.ok) {
+          alert('No se pudo generar el Excel de la bodega. Intenta de nuevo.')
+          return
+        }
+        const url = URL.createObjectURL(await res.blob())
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `Inventario ${selectedBodega} ${new Date().toLocaleDateString('es-MX').replace(/\//g, '-')}.xlsx`
+        a.click()
+        URL.revokeObjectURL(url)
+        return
+      }
+
       const { buildInventoryWorkbook, downloadWorkbook } = await import('@/lib/excelExport')
 
       let scoped = products
