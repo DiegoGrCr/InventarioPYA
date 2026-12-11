@@ -2928,3 +2928,5 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
   background: none; border: 0; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--primary);
 }
 .size-new-link:hover { text-decoration: underline; }
+.size-new-check { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; }
+.size-new-check input { accent-color: var(--primary); }

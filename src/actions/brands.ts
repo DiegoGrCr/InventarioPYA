@@ -5,7 +5,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase/adminClient'
 import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { sizeLabel } from '@/lib/pricing'
-import type { Size } from '@/lib/types'
+import type { Brand, Size } from '@/lib/types'
 
 export async function getBrands() {
   const supabase = await createServerSupabaseClient()
@@ -14,14 +14,23 @@ export async function getBrands() {
   return data || []
 }
 
-export async function createBrand(name: string, isImported: boolean = false) {
+// Si ya existe una marca con ese nombre (sin importar mayúsculas), devuelve
+// esa en vez de duplicarla — se usa también desde el registro de productos.
+export async function createBrand(name: string, isImported: boolean = false): Promise<{ error: string } | { success: true; brand: Brand }> {
   const authError = await requireAdmin()
   if (authError) return { error: authError.error }
+  const clean = name.trim().replace(/\s+/g, ' ')
+  if (!clean) return { error: 'Escribe el nombre de la marca' }
   const supabase = createAdminSupabaseClient()
-  const { error } = await supabase.from('brands').insert({ name, is_imported: isImported })
+
+  const { data: all } = await supabase.from('brands').select('*')
+  const existing = (all || []).find(b => b.name.trim().toLowerCase() === clean.toLowerCase())
+  if (existing) return { success: true, brand: existing as Brand }
+
+  const { data, error } = await supabase.from('brands').insert({ name: clean, is_imported: isImported }).select('*').single()
   if (error) return { error: error.message }
   revalidatePath('/marcas')
-  return { success: true }
+  return { success: true, brand: data as Brand }
 }
 
 export async function deleteBrand(id: string) {

@@ -7,6 +7,7 @@ import { uploadImage } from '@/actions/uploads'
 import { getPastedImage, prepareImage } from '@/lib/imageClipboard'
 import { sizeAreaM2 } from '@/lib/pricing'
 import SizeSelect from '@/components/management/SizeSelect'
+import BrandSelect from '@/components/management/BrandSelect'
 import { Brand, Size, Product, WAREHOUSES } from '@/lib/types'
 import { Camera, Loader2, Save, CheckCircle, AlertTriangle } from 'lucide-react'
 
@@ -234,10 +235,7 @@ export default function ProductForm({ brands, sizes, product, bodegaStock = [] }
         </div>
         <div className="form-group">
           <label className="form-label">Marca</label>
-          <select name="brand_id" className="form-select" defaultValue={product?.brand_id || ''}>
-            <option value="">Sin marca</option>
-            {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
+          <BrandSelect brands={brands} defaultValue={product?.brand_id} />
         </div>
       </div>
 
