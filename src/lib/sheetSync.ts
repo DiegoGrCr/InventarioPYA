@@ -124,6 +124,7 @@ export async function fetchMasterData(supabase: ReturnType<typeof createPlainSup
 
 interface ParsedSheetRow {
   productId: string
+  formato: string // con "relleno hacia abajo": FORMATO va combinado por grupos
   rowIndex1: number // fila real (1-based) dentro de la pestaña, para direccionar celdas
   name: string
   price: number | null
@@ -175,8 +176,13 @@ function cellNum(v: CellValue | undefined): number | null {
 
 function parseTabRows(rows: CellValue[][]): ParsedSheetRow[] {
   const out: ParsedSheetRow[] = []
+  // En una celda combinada, Sheets solo devuelve el valor en la primera fila
+  // del bloque; las demás llegan vacías y heredan el formato de arriba.
+  let lastFormato = ''
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]
+    const formatoCell = cellRaw(r[COL.FORMATO]).trim()
+    if (formatoCell) lastFormato = formatoCell
     const productId = cellIdText(r[COL.PRODUCT_ID])
     if (!productId) continue
 
@@ -205,6 +211,7 @@ function parseTabRows(rows: CellValue[][]): ParsedSheetRow[] {
 
     out.push({
       productId,
+      formato: formatoCell || lastFormato,
       rowIndex1: i + 1,
       name: cellRaw(r[COL.DESCRIPCION]),
       price: priceNum,
@@ -480,7 +487,12 @@ async function reconcileBodega(
     // sortByFormatoThenName, las filas ya escritas quedaron mal agrupadas y
     // sólo una reconstrucción completa (no una escritura incremental) las
     // reordena.
-    const structurallyDifferent = isNewTab || forceRebuildAll || desiredIds.size !== actualIds.size || [...desiredIds].some(id => !actualIds.has(id))
+    // Si en la app se le cambió la medida a un piso (ej. 60x60 → 60.5x60.5),
+    // la fila tiene que pasar a otro bloque de FORMATO combinado y reordenarse
+    // — eso solo lo logra una reconstrucción completa de la pestaña.
+    const desiredFormato = new Map(desired.map(r => [r.productId, r.formato.trim()]))
+    const formatoChanged = actualRows.some(row => desiredFormato.has(row.productId) && desiredFormato.get(row.productId) !== row.formato)
+    const structurallyDifferent = isNewTab || forceRebuildAll || formatoChanged || desiredIds.size !== actualIds.size || [...desiredIds].some(id => !actualIds.has(id))
 
     if (structurallyDifferent && !allowStructural) {
       needsReview.push(title)

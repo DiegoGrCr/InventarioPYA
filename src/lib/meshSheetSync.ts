@@ -72,6 +72,8 @@ export function sortMeshRows(rows: MeshMasterRow[]): MeshMasterRow[] {
 
 interface ParsedMeshRow {
   meshId: string
+  marca: string
+  formato: string
   rowIndex1: number
   name: string
   price: number | null
@@ -135,6 +137,8 @@ function parseMeshTabRows(rows: CellValue[][]): ParsedMeshRow[] {
 
     out.push({
       meshId,
+      marca: cellRaw(r[COL_MESH.MARCA]).trim(),
+      formato: cellRaw(r[COL_MESH.FORMATO]).trim(),
       rowIndex1: i + 1,
       name: cellRaw(r[COL_MESH.DESCRIPCION]),
       price: priceNum,
@@ -322,7 +326,15 @@ async function reconcileMeshBodega(
 
   const desiredIds = new Set(freshRows.map(r => r.meshId))
   const actualIds = new Set(actualRows.map(r => r.meshId))
-  const structurallyDifferent = isNewTab || desiredIds.size !== actualIds.size || [...desiredIds].some(id => !actualIds.has(id))
+  // Marca o medida cambiadas desde la app: la fila cambia de lugar (se ordena
+  // por marca) y de valor en columnas que el sync incremental no toca, así
+  // que se reconstruye la pestaña completa.
+  const freshById = new Map(freshRows.map(r => [r.meshId, r]))
+  const brandOrSizeChanged = actualRows.some(row => {
+    const fresh = freshById.get(row.meshId)
+    return !!fresh && ((fresh.brand || 'Sin marca').trim() !== row.marca || (fresh.formato || '').trim() !== row.formato)
+  })
+  const structurallyDifferent = isNewTab || brandOrSizeChanged || desiredIds.size !== actualIds.size || [...desiredIds].some(id => !actualIds.has(id))
 
   if (structurallyDifferent && !allowStructural) {
     return { bodega: config.bodega, rebuilt: false, cellsWritten: 0, needsReview: true }

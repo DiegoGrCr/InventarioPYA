@@ -65,6 +65,8 @@ export function sortCenefaRows(rows: CenefaMasterRow[]): CenefaMasterRow[] {
 
 interface ParsedCenefaRow {
   cenefaId: string
+  marca: string
+  formato: string
   rowIndex1: number
   name: string
   price: number | null
@@ -128,6 +130,8 @@ function parseCenefaTabRows(rows: CellValue[][]): ParsedCenefaRow[] {
 
     out.push({
       cenefaId,
+      marca: cellRaw(r[COL_CENEFA.MARCA]).trim(),
+      formato: cellRaw(r[COL_CENEFA.FORMATO]).trim(),
       rowIndex1: i + 1,
       name: cellRaw(r[COL_CENEFA.DESCRIPCION]),
       price: priceNum,
@@ -307,7 +311,15 @@ async function reconcileCenefaBodega(
 
   const desiredIds = new Set(freshRows.map(r => r.cenefaId))
   const actualIds = new Set(actualRows.map(r => r.cenefaId))
-  const structurallyDifferent = isNewTab || desiredIds.size !== actualIds.size || [...desiredIds].some(id => !actualIds.has(id))
+  // Marca o medida cambiadas desde la app: la fila cambia de lugar (se ordena
+  // por marca) y de valor en columnas que el sync incremental no toca, así
+  // que se reconstruye la pestaña completa.
+  const freshById = new Map(freshRows.map(r => [r.cenefaId, r]))
+  const brandOrSizeChanged = actualRows.some(row => {
+    const fresh = freshById.get(row.cenefaId)
+    return !!fresh && ((fresh.brand || 'Sin marca').trim() !== row.marca || (fresh.formato || '').trim() !== row.formato)
+  })
+  const structurallyDifferent = isNewTab || brandOrSizeChanged || desiredIds.size !== actualIds.size || [...desiredIds].some(id => !actualIds.has(id))
 
   if (structurallyDifferent && !allowStructural) {
     return { bodega: config.bodega, rebuilt: false, cellsWritten: 0, needsReview: true }
