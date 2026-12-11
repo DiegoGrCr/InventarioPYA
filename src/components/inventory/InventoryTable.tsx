@@ -673,7 +673,7 @@ export default function InventoryTable({ products, meshes, cenefas, banos, acces
       )}
 
       {tab === 'pisos' && selectedIds.size > 0 && (
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '16px', padding: '12px 16px', background: 'var(--primary-light)', borderRadius: 'var(--radius)', border: '1px solid rgba(99,102,241,0.3)' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '16px', padding: '12px 16px', background: 'var(--primary-light)', borderRadius: 'var(--radius)', border: '1px solid var(--primary-border)' }}>
           <Tag size={16} style={{ color: 'var(--primary-hover)', flexShrink: 0 }} />
           <span style={{ fontSize: '13px', fontWeight: 600 }}>{selectedIds.size} seleccionado(s)</span>
           <input
@@ -701,7 +701,7 @@ export default function InventoryTable({ products, meshes, cenefas, banos, acces
       )}
 
       {tab === 'mallas' && selectedMeshIds.size > 0 && (
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '16px', padding: '12px 16px', background: 'var(--primary-light)', borderRadius: 'var(--radius)', border: '1px solid rgba(99,102,241,0.3)' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '16px', padding: '12px 16px', background: 'var(--primary-light)', borderRadius: 'var(--radius)', border: '1px solid var(--primary-border)' }}>
           <Tag size={16} style={{ color: 'var(--primary-hover)', flexShrink: 0 }} />
           <span style={{ fontSize: '13px', fontWeight: 600 }}>{selectedMeshIds.size} seleccionada(s)</span>
           <input
@@ -729,7 +729,7 @@ export default function InventoryTable({ products, meshes, cenefas, banos, acces
       )}
 
       {tab === 'cenefas' && selectedCenefaIds.size > 0 && (
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '16px', padding: '12px 16px', background: 'var(--primary-light)', borderRadius: 'var(--radius)', border: '1px solid rgba(99,102,241,0.3)' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '16px', padding: '12px 16px', background: 'var(--primary-light)', borderRadius: 'var(--radius)', border: '1px solid var(--primary-border)' }}>
           <Tag size={16} style={{ color: 'var(--primary-hover)', flexShrink: 0 }} />
           <span style={{ fontSize: '13px', fontWeight: 600 }}>{selectedCenefaIds.size} seleccionada(s)</span>
           <input

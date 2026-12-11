@@ -1,4 +1,5 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { SearchX, Plus } from 'lucide-react'
 import { isAdminSession } from '@/lib/auth'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -62,7 +63,7 @@ export default async function CenefasPage({ searchParams }: { searchParams: Prom
           <h1>Catálogo de Cenefas</h1>
           <p>{total} productos encontrados</p>
         </div>
-        {isAdmin && <Link href="/cenefas/nuevo" className="btn btn-primary">+ Nueva Cenefa</Link>}
+        {isAdmin && <Link href="/cenefas/nuevo" className="btn btn-primary"><Plus size={16} /> Nueva Cenefa</Link>}
       </div>
 
       <Suspense fallback={<div className="filters-bar" style={{ height: '42px' }} />}>
@@ -88,10 +89,10 @@ export default async function CenefasPage({ searchParams }: { searchParams: Prom
         </>
       ) : (
         <div className="empty-state">
-          <div className="empty-state-icon">🔍</div>
+          <div className="empty-state-icon"><SearchX size={32} strokeWidth={1.6} /></div>
           <h3>No se encontraron cenefas</h3>
           <p>Intenta cambiar los filtros{isAdmin ? ' o agrega una nueva cenefa' : ''}</p>
-          {isAdmin && <Link href="/cenefas/nuevo" className="btn btn-primary">+ Agregar Cenefa</Link>}
+          {isAdmin && <Link href="/cenefas/nuevo" className="btn btn-primary"><Plus size={16} /> Agregar Cenefa</Link>}
         </div>
       )}
     </div>

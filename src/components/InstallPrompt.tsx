@@ -90,7 +90,7 @@ export default function InstallPrompt() {
     <div style={{
       position: 'fixed',
       bottom: 'calc(var(--mobile-nav-height, 65px) + 12px)',
-      right: '12px',
+      left: '12px',
       maxWidth: '300px',
       background: 'var(--bg-surface)',
       border: '1px solid var(--border)',

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { ArrowLeft } from 'lucide-react'
 
 export default function BackButton({ fallbackHref }: { fallbackHref: string }) {
   const router = useRouter()
@@ -13,8 +14,8 @@ export default function BackButton({ fallbackHref }: { fallbackHref: string }) {
   }
 
   return (
-    <button type="button" onClick={goBack} className="btn btn-ghost btn-icon" aria-label="Regresar">
-      ←
+    <button type="button" onClick={goBack} className="btn btn-secondary btn-icon" aria-label="Regresar" style={{ flexShrink: 0 }}>
+      <ArrowLeft size={18} />
     </button>
   )
 }

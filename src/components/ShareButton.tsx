@@ -45,8 +45,8 @@ export default function ShareButton({ title }: { title: string }) {
 
   return (
     <div ref={containerRef} style={{ position: 'relative' }}>
-      <button className="btn btn-secondary" onClick={handleShare}>
-        <Share2 size={15} /> Compartir
+      <button className="btn btn-secondary" onClick={handleShare} aria-label="Compartir">
+        <Share2 size={15} /> <span className="btn-label">Compartir</span>
       </button>
       {menuOpen && (
         <div className="share-menu">

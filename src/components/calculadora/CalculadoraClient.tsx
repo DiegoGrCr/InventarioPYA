@@ -384,7 +384,7 @@ export default function CalculadoraClient({ products }: { products: ProductSumma
 
           {/* ── Material vendido por pieza individual ── */}
           {isPieza && (
-            <div style={{ border: '1px solid rgba(99,102,241,0.3)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', marginBottom: '12px' }}>
+            <div style={{ border: '1px solid var(--primary-border)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', marginBottom: '12px' }}>
               <div style={{ background: 'var(--primary-light)', padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--primary-hover)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Piezas necesarias
@@ -421,7 +421,7 @@ export default function CalculadoraClient({ products }: { products: ProductSumma
 
           {/* ── Opción A: Cajas enteras ── */}
           {!isPieza && (
-          <div style={{ border: '1px solid rgba(99,102,241,0.3)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', marginBottom: '12px' }}>
+          <div style={{ border: '1px solid var(--primary-border)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', marginBottom: '12px' }}>
             <div style={{ background: 'var(--primary-light)', padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--primary-hover)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Opción A — Solo cajas completas
@@ -457,7 +457,7 @@ export default function CalculadoraClient({ products }: { products: ProductSumma
 
           {/* ── Opción B: Cajas + piezas sueltas ── */}
           {!isPieza && showOptionB && (
-            <div style={{ border: '1px solid rgba(34,211,238,0.3)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', marginBottom: '12px' }}>
+            <div style={{ border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', marginBottom: '12px' }}>
               <div style={{ background: 'var(--accent-light)', padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Opción B — Cajas + piezas sueltas
@@ -497,7 +497,7 @@ export default function CalculadoraClient({ products }: { products: ProductSumma
           )}
 
           {/* ── Pegapiso ── */}
-          <div style={{ border: '1px solid rgba(251,191,36,0.3)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', marginBottom: '12px' }}>
+          <div style={{ border: '1px solid var(--warning-border)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', marginBottom: '12px' }}>
             <div style={{ background: 'var(--warning-light)', padding: '8px 14px' }}>
               <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--warning)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Pegapiso recomendado

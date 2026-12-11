@@ -5,19 +5,24 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useIsAdmin } from '@/contexts/AdminContext'
 import {
-  LayoutDashboard, Home, Layers, Package, ClipboardList,
-  Tag, Ruler, Calculator, Toilet, ShieldCheck, Grid3x3, Rows3, Wrench,
+  LayoutDashboard, Home, Layers, Package, ClipboardList, Search,
+  Tag, Ruler, Calculator, Toilet, ShieldCheck, Grid3x3, Rows3, Wrench, X, LogIn,
 } from 'lucide-react'
 
-const navItems = [
+type NavItem =
+  | { section: string; adminOnly?: boolean }
+  | { label: string; href: string; icon: typeof Home; adminOnly?: boolean }
+
+const navItems: NavItem[] = [
   { label: 'Inicio',      href: '/',            icon: Home },
+  { label: 'Buscar',      href: '/buscar',      icon: Search },
   { label: 'Dashboard',   href: '/dashboard',   icon: LayoutDashboard, adminOnly: true },
   { section: 'Catálogo' },
   { label: 'Pisos',       href: '/pisos',        icon: Layers },
   { label: 'Mallas',      href: '/mallas',       icon: Grid3x3 },
   { label: 'Cenefas',     href: '/cenefas',      icon: Rows3 },
   { label: 'Baños',       href: '/banos',        icon: Toilet },
-  { label: 'Adhesivos',    href: '/complementos', icon: Package },
+  { label: 'Adhesivos',   href: '/complementos', icon: Package },
   { label: 'Valvulería',  href: '/valvuleria',   icon: Wrench },
   { section: 'Gestión', adminOnly: true },
   { label: 'Inventario',  href: '/inventario',  icon: ClipboardList, adminOnly: true },
@@ -40,56 +45,57 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   return (
     <>
-      <div className={`sidebar-overlay ${isOpen ? 'open' : ''}`} onClick={onClose} />
-      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
+      <div className={`sidebar-overlay ${isOpen ? 'open' : ''}`} onClick={onClose} aria-hidden="true" />
+      <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Menú principal">
         <div className="sidebar-logo">
-          <Image src="/logo1.png" alt="Logo" width={36} height={36} style={{ borderRadius: '8px', objectFit: 'contain', flexShrink: 0 }} />
-          <div>
-            <h1>Pisos y Azulejos</h1>
-            <p style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 500, marginTop: '1px' }}>de Jalpan</p>
-          </div>
+          <Link href="/" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
+            <Image src="/logo1.png" alt="" width={36} height={36} className="sidebar-logo-mark" />
+            <div className="sidebar-logo-text">
+              <h1>Pisos y Azulejos</h1>
+              <p>de Jalpan</p>
+            </div>
+          </Link>
+          <button className="sidebar-close" onClick={onClose} aria-label="Cerrar menú">
+            <X size={18} />
+          </button>
         </div>
+
         <nav className="sidebar-nav">
           {visibleItems.map((item, i) => {
             if ('section' in item) {
-              return <div key={i} className="sidebar-section-title">{item.section}</div>
+              return <div key={`s-${i}`} className="sidebar-section-title">{item.section}</div>
             }
-            const Icon = item.icon!
-            const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href!)
+            const Icon = item.icon
+            const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
             return (
               <Link
                 key={item.href}
-                href={item.href!}
+                href={item.href}
                 className={`sidebar-link ${isActive ? 'active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={onClose}
               >
-                <span className="sidebar-link-icon"><Icon size={16} /></span>
+                <span className="sidebar-link-icon"><Icon size={17} strokeWidth={isActive ? 2.2 : 1.9} /></span>
                 {item.label}
               </Link>
             )
           })}
         </nav>
 
-        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)' }}>
-          {isAdmin ? (
-            <Link
-              href="/admin"
-              onClick={onClose}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--success-light)', color: 'var(--success)', fontSize: '13px', fontWeight: 600, textDecoration: 'none' }}
-            >
-              <ShieldCheck size={16} /> Eres administrador
-            </Link>
-          ) : (
-            <Link
-              href="/admin"
-              onClick={onClose}
-              className="sidebar-link"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              <span className="sidebar-link-icon"><ShieldCheck size={16} /></span>
-              Acceso administrador
-            </Link>
-          )}
+        <div className="sidebar-footer">
+          <Link
+            href="/admin"
+            onClick={onClose}
+            className={`sidebar-admin ${isAdmin ? 'is-admin' : 'is-guest'}`}
+          >
+            <span className="sidebar-admin-icon">
+              {isAdmin ? <ShieldCheck size={16} /> : <LogIn size={16} />}
+            </span>
+            <span>
+              {isAdmin ? 'Administrador' : 'Acceso administrador'}
+              <small>{isAdmin ? 'Sesión activa' : 'Iniciar sesión'}</small>
+            </span>
+          </Link>
         </div>
       </aside>
     </>

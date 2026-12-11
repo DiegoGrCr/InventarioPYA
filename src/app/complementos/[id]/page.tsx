@@ -2,13 +2,13 @@ import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { isAdminSession } from '@/lib/auth'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
-import { formatPrice, getStockStatus, getStockLabel, getCategoryLabel } from '@/lib/utils'
-import { Pencil, Droplets, PaintBucket } from 'lucide-react'
+import { getCategoryLabel } from '@/lib/utils'
+import { Pencil, Droplets, PaintBucket, Info, FileText } from 'lucide-react'
 import AccessoryBodegaStockControl from '@/components/accessories/AccessoryBodegaStockControl'
 import DeleteAccessoryBtn from '@/components/accessories/DeleteAccessoryBtn'
-import BackButton from '@/components/BackButton'
 import ShareButton from '@/components/ShareButton'
+import DetailGallery from '@/components/detail/DetailGallery'
+import { DetailTopBar, DetailHeading, PriceCard, Collapsible, SpecList } from '@/components/detail/DetailParts'
 
 export default async function AccesorioDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -22,108 +22,69 @@ export default async function AccesorioDetailPage({ params }: { params: Promise<
 
   if (!acc) notFound()
 
-  const stockStatus = getStockStatus(acc.stock)
-  const badgeClass = stockStatus === 'available' ? 'badge-success' : stockStatus === 'low' ? 'badge-warning' : 'badge-danger'
   const PlaceholderIcon = acc.category === 'adhesivo' ? Droplets : PaintBucket
+  const category = getCategoryLabel(acc.category)
+  // El peso se captura a veces solo como número ("20"): se muestra con su unidad
+  const weight = acc.weight ? (/^\d+(\.\d+)?$/.test(String(acc.weight).trim()) ? `${acc.weight} kg` : acc.weight) : null
+  const specHint = [acc.brand, weight, acc.color].filter(Boolean).join(' · ')
 
   return (
-    <div className="fade-in">
-      <div className="page-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <BackButton fallbackHref="/complementos" />
-          <div>
-            <h1>{acc.name}</h1>
-            <p>{getCategoryLabel(acc.category)}{acc.sku ? ` · SKU: ${acc.sku}` : ''}</p>
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <ShareButton title={acc.name} />
-          {isAdmin && (
-            <>
-              <Link href={`/complementos/${id}/editar`} className="btn btn-secondary">
-                <Pencil size={15} /> Editar
-              </Link>
-              <DeleteAccessoryBtn accessoryId={id} />
-            </>
-          )}
-        </div>
-      </div>
+    <div className="fade-in detail-page">
+      <DetailTopBar
+        backHref="/complementos"
+        crumbs={[{ label: 'Adhesivos', href: '/complementos' }, { label: acc.name }]}
+      >
+        <ShareButton title={acc.name} />
+        {isAdmin && (
+          <>
+            <Link href={`/complementos/${id}/editar`} className="btn btn-secondary" aria-label="Editar"><Pencil size={15} /> <span className="btn-label">Editar</span></Link>
+            <DeleteAccessoryBtn accessoryId={id} />
+          </>
+        )}
+      </DetailTopBar>
 
-      <div className="detail-grid">
-        <div className="detail-image">
-          {acc.image_url ? (
-            <Image src={acc.image_url} alt={acc.name} fill sizes="(max-width: 768px) 100vw, 500px" priority style={{ objectFit: 'contain', padding: '20px' }} />
-          ) : (
-            <div className="card-image-placeholder" style={{ borderRadius: 'var(--radius)', height: '100%' }}>
-              <PlaceholderIcon size={72} strokeWidth={1} />
-            </div>
-          )}
-        </div>
+      <div className="detail-layout">
+        <DetailGallery
+          src={acc.image_url}
+          alt={acc.name}
+          badge={weight}
+          placeholder={<PlaceholderIcon size={72} strokeWidth={1} />}
+        />
 
-        <div>
-          <div className="card" style={{ marginBottom: '16px' }}>
-            <div className="card-body">
-              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px' }}>Información</h3>
-              <div style={{ display: 'grid', gap: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Categoría</span>
-                  <span className="badge badge-accent">{getCategoryLabel(acc.category)}</span>
-                </div>
-                {acc.brand && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Marca</span>
-                    <span style={{ fontWeight: 600, fontSize: '14px' }}>{acc.brand}</span>
-                  </div>
-                )}
-                {acc.weight && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Peso</span>
-                    <span className="badge badge-primary">{acc.weight}</span>
-                  </div>
-                )}
-                {acc.color && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Color</span>
-                    <span style={{ fontSize: '14px' }}>{acc.color}</span>
-                  </div>
-                )}
-                {bodegaStock && bodegaStock.length > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Bodega</span>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'flex-end' }}>
-                      {bodegaStock.map(b => <span key={b.bodega} className="badge badge-accent">{b.bodega}</span>)}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+        <div className="detail-info">
+          <DetailHeading
+            eyebrow={acc.brand}
+            title={acc.name}
+            chips={
+              <>
+                {weight && <span className="detail-chip is-size">{weight}</span>}
+                <span className="detail-chip">{category}</span>
+                {acc.color && <span className="detail-chip">{acc.color}</span>}
+              </>
+            }
+            meta={acc.sku ? `SKU ${acc.sku}` : null}
+          />
 
-          <div className="card" style={{ marginBottom: '16px' }}>
-            <div className="card-body">
-              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px' }}>Precio e Inventario</h3>
-              <div style={{ marginBottom: '16px' }}>
-                <span style={{ fontSize: '26px', fontWeight: 800 }}>
-                  {acc.price ? formatPrice(acc.price) : 'Sin precio'}
-                </span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <span className={`badge ${badgeClass}`} style={{ marginRight: '8px' }}>{getStockLabel(acc.stock)}</span>
-                  <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>{acc.stock} bultos</span>
-                </div>
-                <AccessoryBodegaStockControl accessoryId={acc.id} initialStock={bodegaStock || []} />
-              </div>
-            </div>
-          </div>
+          <PriceCard price={acc.price}>
+            <AccessoryBodegaStockControl accessoryId={acc.id} initialStock={bodegaStock || []} total={acc.stock} unit="bultos" />
+          </PriceCard>
+
+          <Collapsible title="Detalles del producto" icon={<Info size={16} />} hint={specHint}>
+            <SpecList
+              rows={[
+                { label: 'Categoría', value: category },
+                { label: 'Marca', value: acc.brand },
+                { label: 'Peso', value: weight },
+                { label: 'Color', value: acc.color },
+                { label: 'SKU', value: acc.sku },
+              ]}
+            />
+          </Collapsible>
 
           {acc.description && (
-            <div className="card">
-              <div className="card-body">
-                <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '8px' }}>Descripción</h3>
-                <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>{acc.description}</p>
-              </div>
-            </div>
+            <Collapsible title="Descripción" icon={<FileText size={16} />}>
+              <p className="collapsible-text">{acc.description}</p>
+            </Collapsible>
           )}
         </div>
       </div>

@@ -1,7 +1,11 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Search, Layers, Grid3x3, Toilet, Package, ArrowRight, Calculator } from 'lucide-react'
+import {
+  Search, Layers, Grid3x3, Toilet, Package, ArrowRight,
+  Calculator, Rows3, Wrench,
+} from 'lucide-react'
+import Shelf from '@/components/home/Shelf'
 
 export const revalidate = 60
 
@@ -14,271 +18,223 @@ const BRAND_LOGOS: Record<string, string> = {
   vitromex: '/brands/vitromex.png',
 }
 
+const QUICK_SEARCHES = ['Madera', 'Mármol', 'Gris', 'Exterior', 'Porcelanato']
+
+type Row = { id: string; name: string; image_url: string | null; size?: unknown; brand?: string | null; category?: string | null }
+type ShelfItem = { id: string; name: string; image_url: string | null; sub?: string | null }
+
+function ShelfCard({ item, href }: { item: ShelfItem; href: string }) {
+  return (
+    <Link href={href} className="card shelf-card">
+      <div className="card-image-wrapper">
+        <Image src={item.image_url!} alt={item.name} fill sizes="(max-width: 768px) 46vw, 220px" className="card-image" />
+      </div>
+      <div className="card-body">
+        <h3 className="card-title">{item.name}</h3>
+        {item.sub && <p className="card-sub">{item.sub}</p>}
+      </div>
+    </Link>
+  )
+}
+
 export default async function HomePage() {
   const supabase = await createServerSupabaseClient()
 
-  const [pisosRes, mallasRes, banosRes, accRes, brandsRes, pisosTotalRes, mallasTotalRes, banosTotalRes, accTotalRes] = await Promise.all([
+  const withImage = (table: string, cols: string) =>
     supabase
-      .from('products')
-      .select('id, name, image_url, size:sizes(label)')
+      .from(table)
+      .select(cols)
       .eq('is_active', true)
       .not('image_url', 'is', null)
       .order('created_at', { ascending: false })
-      .limit(14),
-    supabase
-      .from('meshes')
-      .select('id, name, image_url, size:sizes(label)')
-      .eq('is_active', true)
-      .not('image_url', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(14),
-    supabase
-      .from('bano_products')
-      .select('id, name, image_url, brand')
-      .eq('is_active', true)
-      .not('image_url', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(14),
-    supabase
-      .from('accessories')
-      .select('id, name, image_url, category')
-      .eq('is_active', true)
-      .not('image_url', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(14),
+      .limit(14)
+
+  // Conteos del catálogo REAL (sin exigir foto): un catálogo sin fotos aún
+  // no debe aparecer con "0" productos.
+  const countOf = (table: string) =>
+    supabase.from(table).select('id', { count: 'exact', head: true }).eq('is_active', true)
+
+  const [
+    pisosRes, mallasRes, banosRes, accRes, cenefasRes, valvRes, brandsRes,
+    pisosCnt, mallasCnt, banosCnt, accCnt, cenefasCnt, valvCnt,
+  ] = await Promise.all([
+    withImage('products', 'id, name, image_url, size:sizes(label)'),
+    withImage('meshes', 'id, name, image_url, size:sizes(label)'),
+    withImage('bano_products', 'id, name, image_url, brand'),
+    withImage('accessories', 'id, name, image_url, category'),
+    withImage('cenefas', 'id, name, image_url'),
+    withImage('valvuleria', 'id, name, image_url'),
     supabase.from('brands').select('id, name').order('name'),
-    // Conteos del catálogo REAL (sin exigir foto) — separados de la consulta
-    // de arriba, que solo trae los productos CON imagen para las tarjetas/
-    // carrusel. Antes el conteo mostrado en el home venía de esa misma
-    // consulta filtrada, así que un catálogo sin fotos aún (ej. Mallas
-    // recién lanzado) se veía con "0" aunque sí tuviera productos reales.
-    supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('meshes').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('bano_products').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('is_active', true),
+    countOf('products'),
+    countOf('meshes'),
+    countOf('bano_products'),
+    countOf('accessories'),
+    countOf('cenefas'),
+    countOf('valvuleria'),
   ])
 
-  const pisos = pisosRes.data || []
-  const mallas = mallasRes.data || []
-  const banos = banosRes.data || []
-  const accesorios = accRes.data || []
+  const rows = (r: { data: unknown }) => ((r.data as Row[] | null) || [])
+  const sizeLabel = (r: Row) => (r.size as { label?: string } | null)?.label ?? null
+
+  const pisos = rows(pisosRes)
+  const mallas = rows(mallasRes)
+  const banos = rows(banosRes)
+  const accesorios = rows(accRes)
+  const cenefas = rows(cenefasRes)
+  const valvuleria = rows(valvRes)
+
   const brandsWithLogo = (brandsRes.data || [])
     .map(b => ({ ...b, logo: BRAND_LOGOS[b.name.toLowerCase()] }))
     .filter(b => b.logo)
 
-  const pisosCount = pisosTotalRes.count || 0
-  const mallasCount = mallasTotalRes.count || 0
-  const banosCount = banosTotalRes.count || 0
-  const accCount = accTotalRes.count || 0
+  // "cover" para texturas (pisos, mallas, cenefas); "contain" para productos con fondo
+  const categories = [
+    { label: 'Pisos',      href: '/pisos',        icon: Layers,  count: pisosCnt.count || 0,   img: pisos[1]?.image_url ?? pisos[0]?.image_url, fit: 'cover' },
+    { label: 'Baños',      href: '/banos',        icon: Toilet,  count: banosCnt.count || 0,   img: banos[0]?.image_url,      fit: 'contain' },
+    { label: 'Mallas',     href: '/mallas',       icon: Grid3x3, count: mallasCnt.count || 0,  img: mallas[0]?.image_url,     fit: 'cover' },
+    { label: 'Cenefas',    href: '/cenefas',      icon: Rows3,   count: cenefasCnt.count || 0, img: cenefas[0]?.image_url,    fit: 'cover' },
+    { label: 'Adhesivos',  href: '/complementos', icon: Package, count: accCnt.count || 0,     img: accesorios[0]?.image_url, fit: 'contain' },
+    { label: 'Valvulería', href: '/valvuleria',   icon: Wrench,  count: valvCnt.count || 0,    img: valvuleria[0]?.image_url, fit: 'contain' },
+  ]
+  const totalProducts = categories.reduce((s, c) => s + c.count, 0)
 
-  // Duplicamos la lista para lograr un loop infinito sin saltos
-  const pisosLoop = pisos.length > 0 ? [...pisos, ...pisos] : []
-  const mallasLoop = mallas.length > 0 ? [...mallas, ...mallas] : []
-  const banosLoop = banos.length > 0 ? [...banos, ...banos] : []
-  const accLoop = accesorios.length > 0 ? [...accesorios, ...accesorios] : []
+  // Muro de azulejos: los 9 pisos más recientes con foto
+  const wall = pisos.slice(0, 9)
 
   return (
-    <div className="fade-in home-page">
-      <section className="home-hero">
-        <img src="/logo1.png" alt="Pisos y Azulejos de Jalpan" className="home-hero-logo" />
-        <span className="home-hero-eyebrow">Pisos · Mallas · Baños · Adhesivos</span>
-        <h1 className="home-hero-title">Pisos y Azulejos de Jalpan</h1>
-        <p className="home-hero-subtitle">¿Qué estás buscando hoy?</p>
+    <div className="hm">
+      {/* ===== HERO ===== */}
+      <section className="hm-hero">
+        <div>
+          <span className="hm-eyebrow">Pisos y Azulejos de Jalpan</span>
+          <h1 className="hm-title">
+            Pisos y acabados <em>para cada espacio</em>
+          </h1>
+          <p className="hm-lead">
+            Consulta precio, medidas y existencias por bodega de más de {Math.floor(totalProducts / 10) * 10} productos.
+          </p>
 
-        <form action="/buscar" method="GET" className="home-search">
-          <Search size={20} className="home-search-icon" />
-          <input
-            type="text"
-            name="q"
-            placeholder="Busca por nombre, marca, color, medida..."
-            autoComplete="off"
-          />
-          <button type="submit" className="btn btn-primary home-search-btn">Buscar</button>
-        </form>
+          <form action="/buscar" method="GET" className="hm-search" role="search">
+            <Search size={19} />
+            <input
+              type="text"
+              name="q"
+              placeholder="Nombre, marca, color, medida o SKU"
+              autoComplete="off"
+              enterKeyHint="search"
+              aria-label="Buscar en el catálogo"
+            />
+            <button type="submit" className="btn btn-primary">Buscar</button>
+          </form>
 
-        <div className="home-stats">
-          <div className="home-stat">
-            <div className="home-stat-number">{pisosCount}</div>
-            <div className="home-stat-label">Pisos en catálogo</div>
-          </div>
-          <div className="home-stat">
-            <div className="home-stat-number">{mallasCount}</div>
-            <div className="home-stat-label">Mallas</div>
-          </div>
-          <div className="home-stat">
-            <div className="home-stat-number">{banosCount}</div>
-            <div className="home-stat-label">Baños</div>
-          </div>
-          <div className="home-stat">
-            <div className="home-stat-number">{accCount}</div>
-            <div className="home-stat-label">Adhesivos</div>
+          <div className="hm-quick">
+            <span>Populares</span>
+            {QUICK_SEARCHES.map(q => (
+              <Link key={q} href={`/buscar?q=${encodeURIComponent(q)}`}>{q}</Link>
+            ))}
           </div>
         </div>
-      </section>
 
-      <section className="home-section">
-        <div className="home-section-label">Nuestro catálogo</div>
-        <div className="home-categories">
-          <Link href="/pisos" className="home-category-panel">
-            {pisos[0]?.image_url && <Image src={pisos[0].image_url} alt="" fill sizes="(max-width: 768px) 50vw, 25vw" className="home-category-panel-img" priority />}
-            <div className="home-category-panel-overlay" />
-            <div className="home-category-panel-content">
-              <span className="home-category-panel-icon"><Layers size={20} /></span>
-              <span className="home-category-panel-count">{pisosCount} productos</span>
-              <h3>Pisos</h3>
-              <span className="home-category-panel-cta">Ver catálogo <ArrowRight size={14} /></span>
-            </div>
-          </Link>
-          <Link href="/mallas" className="home-category-panel">
-            {mallas[0]?.image_url && <Image src={mallas[0].image_url} alt="" fill sizes="(max-width: 768px) 50vw, 25vw" className="home-category-panel-img" />}
-            <div className="home-category-panel-overlay" />
-            <div className="home-category-panel-content">
-              <span className="home-category-panel-icon"><Grid3x3 size={20} /></span>
-              <span className="home-category-panel-count">{mallasCount} productos</span>
-              <h3>Mallas</h3>
-              <span className="home-category-panel-cta">Ver catálogo <ArrowRight size={14} /></span>
-            </div>
-          </Link>
-          <Link href="/banos" className="home-category-panel">
-            {banos[0]?.image_url && <Image src={banos[0].image_url} alt="" fill sizes="(max-width: 768px) 50vw, 25vw" className="home-category-panel-img" />}
-            <div className="home-category-panel-overlay" />
-            <div className="home-category-panel-content">
-              <span className="home-category-panel-icon"><Toilet size={20} /></span>
-              <span className="home-category-panel-count">{banosCount} productos</span>
-              <h3>Baños</h3>
-              <span className="home-category-panel-cta">Ver catálogo <ArrowRight size={14} /></span>
-            </div>
-          </Link>
-          <Link href="/complementos" className="home-category-panel">
-            {accesorios[0]?.image_url && <Image src={accesorios[0].image_url} alt="" fill sizes="(max-width: 768px) 50vw, 25vw" className="home-category-panel-img" />}
-            <div className="home-category-panel-overlay" />
-            <div className="home-category-panel-content">
-              <span className="home-category-panel-icon"><Package size={20} /></span>
-              <span className="home-category-panel-count">{accCount} productos</span>
-              <h3>Adhesivos</h3>
-              <span className="home-category-panel-cta">Ver catálogo <ArrowRight size={14} /></span>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      {brandsWithLogo.length > 0 && (
-        <section className="home-section">
-          <div className="home-section-label">Marcas que manejamos</div>
-          <div className="home-brands">
-            {brandsWithLogo.map(b => (
-              <Link key={b.id} href={`/pisos?brand_id=${b.id}`} className="home-brand-logo">
-                <img src={b.logo} alt={b.name} />
+        {wall.length >= 6 && (
+          <div className="hm-wall">
+            {wall.map((p, i) => (
+              <Link key={p.id} href={`/pisos/${p.id}`} className="hm-tile" title={p.name}>
+                <Image src={p.image_url!} alt={p.name} fill sizes="(max-width: 1023px) 33vw, 200px" priority={i < 3} />
+                <span className="hm-tile-label">{sizeLabel(p) ?? p.name}</span>
               </Link>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
+      {/* ===== CATÁLOGOS ===== */}
       <section className="home-section">
-        <div className="home-section-label">Herramientas</div>
-        <div className="home-calc-promo">
-          <div className="home-calc-promo-inner">
-            <div className="home-calc-promo-icon"><Calculator size={28} /></div>
-            <div className="home-calc-promo-text">
-              <h3>Calculadora de Pisos</h3>
-              <p>Calcula cajas, piezas, costo y pegapiso necesarios para tu proyecto en segundos.</p>
-            </div>
+        <div className="home-section-head">
+          <div>
+            <h2>Catálogo</h2>
+            <p>Todo lo que necesitas para tu obra, en un solo lugar</p>
           </div>
-          <Link href="/calculadora" className="btn btn-primary btn-lg">Calcular ahora <ArrowRight size={16} /></Link>
+        </div>
+        <div className="hm-cats">
+          {categories.map(c => {
+            const Icon = c.icon
+            return (
+              <Link key={c.href} href={c.href} className="hm-cat">
+                <div className="hm-cat-img">
+                  {c.img ? (
+                    <Image
+                      src={c.img}
+                      alt=""
+                      fill
+                      sizes="(max-width: 1023px) 50vw, 33vw"
+                      className={c.fit === 'cover' ? 'is-cover' : 'is-contain'}
+                    />
+                  ) : (
+                    <Icon size={40} strokeWidth={1.2} />
+                  )}
+                </div>
+                <div className="hm-cat-body">
+                  <div>
+                    <h3>{c.label}</h3>
+                    <p>{c.count > 0 ? `${c.count} ${c.count === 1 ? 'producto' : 'productos'}` : 'Próximamente'}</p>
+                  </div>
+                  <span className="hm-cat-arrow"><ArrowRight size={16} /></span>
+                </div>
+              </Link>
+            )
+          })}
         </div>
       </section>
 
-      {pisosLoop.length > 0 && (
-        <section className="marquee-row">
-          <div className="marquee-row-label">
-            <Layers size={14} /> Pisos
-          </div>
-          <div className="marquee-viewport">
-            <div className="marquee-track" style={{ ['--duration' as string]: '52s' }}>
-              {pisosLoop.map((p, i) => (
-                <Link key={`${p.id}-${i}`} href={`/pisos/${p.id}`} className="card marquee-card">
-                  <div className="card-image-wrapper">
-                    <Image src={p.image_url!} alt={p.name} fill sizes="220px" className="card-image" />
-                    {p.size && <span className="card-image-size-badge">{(p.size as unknown as { label: string }).label}</span>}
-                  </div>
-                  <div className="card-body">
-                    <h3 className="card-title">{p.name}</h3>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+      {/* ===== RECIENTES ===== */}
+      {pisos.length > 0 && (
+        <Shelf title="Pisos recién agregados" subtitle="Lo más nuevo en el catálogo" href="/pisos">
+          {pisos.map(p => <ShelfCard key={p.id} item={{ ...p, sub: sizeLabel(p) }} href={`/pisos/${p.id}`} />)}
+        </Shelf>
       )}
 
-      {mallasLoop.length > 0 && (
-        <section className="marquee-row">
-          <div className="marquee-row-label">
-            <Grid3x3 size={14} /> Mallas
-          </div>
-          <div className="marquee-viewport">
-            <div className="marquee-track reverse" style={{ ['--duration' as string]: '56s' }}>
-              {mallasLoop.map((m, i) => (
-                <Link key={`${m.id}-${i}`} href={`/mallas/${m.id}`} className="card marquee-card">
-                  <div className="card-image-wrapper">
-                    <Image src={m.image_url!} alt={m.name} fill sizes="220px" className="card-image" />
-                    {m.size && <span className="card-image-size-badge">{(m.size as unknown as { label: string }).label}</span>}
-                  </div>
-                  <div className="card-body">
-                    <h3 className="card-title">{m.name}</h3>
-                  </div>
+      {/* ===== CALCULADORA + MARCAS ===== */}
+      <section className="hm-duo">
+        <Link href="/calculadora" className="hm-calc">
+          <span className="hm-calc-icon"><Calculator size={22} /></span>
+          <h3>¿Cuánto material necesitas?</h3>
+          <p>Calcula cajas, piezas, costo y pegapiso para tu proyecto en segundos.</p>
+          <span className="home-section-link">Abrir calculadora <ArrowRight size={15} /></span>
+        </Link>
+
+        {brandsWithLogo.length > 0 && (
+          <div className="hm-brands">
+            <div className="hm-brands-title">Marcas que manejamos</div>
+            <div className="hm-brands-grid">
+              {brandsWithLogo.map(b => (
+                <Link key={b.id} href={`/pisos?brand_id=${b.id}`} className="hm-brand" aria-label={`Pisos ${b.name}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={b.logo} alt={b.name} />
                 </Link>
               ))}
             </div>
           </div>
-        </section>
+        )}
+      </section>
+
+      {banos.length > 0 && (
+        <Shelf title="Baños" subtitle="Sanitarios, lavabos y accesorios" href="/banos">
+          {banos.map(b => <ShelfCard key={b.id} item={{ ...b, sub: b.brand }} href={`/banos/${b.id}`} />)}
+        </Shelf>
       )}
 
-      {banosLoop.length > 0 && (
-        <section className="marquee-row">
-          <div className="marquee-row-label">
-            <Toilet size={14} /> Baños
-          </div>
-          <div className="marquee-viewport">
-            <div className="marquee-track reverse" style={{ ['--duration' as string]: '60s' }}>
-              {banosLoop.map((b, i) => (
-                <Link key={`${b.id}-${i}`} href={`/banos/${b.id}`} className="card marquee-card">
-                  <div className="card-image-wrapper">
-                    <Image src={b.image_url!} alt={b.name} fill sizes="220px" className="card-image" />
-                    {b.brand && <span className="card-image-size-badge">{b.brand}</span>}
-                  </div>
-                  <div className="card-body">
-                    <h3 className="card-title">{b.name}</h3>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+      {mallas.length > 0 && (
+        <Shelf title="Mallas" href="/mallas">
+          {mallas.map(m => <ShelfCard key={m.id} item={{ ...m, sub: sizeLabel(m) }} href={`/mallas/${m.id}`} />)}
+        </Shelf>
       )}
 
-      {accLoop.length > 0 && (
-        <section className="marquee-row">
-          <div className="marquee-row-label">
-            <Package size={14} /> Adhesivos
-          </div>
-          <div className="marquee-viewport">
-            <div className="marquee-track" style={{ ['--duration' as string]: '56s' }}>
-              {accLoop.map((a, i) => (
-                <Link key={`${a.id}-${i}`} href={`/complementos/${a.id}`} className="card marquee-card">
-                  <div className="card-image-wrapper">
-                    <Image src={a.image_url!} alt={a.name} fill sizes="220px" className="card-image" />
-                    <span className="card-image-size-badge">{a.category === 'boquilla' ? 'Boquilla' : 'Adhesivo'}</span>
-                  </div>
-                  <div className="card-body">
-                    <h3 className="card-title">{a.name}</h3>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+      {accesorios.length > 0 && (
+        <Shelf title="Adhesivos y boquillas" href="/complementos">
+          {accesorios.map(a => (
+            <ShelfCard key={a.id} item={{ ...a, sub: a.category === 'boquilla' ? 'Boquilla' : 'Adhesivo' }} href={`/complementos/${a.id}`} />
+          ))}
+        </Shelf>
       )}
     </div>
   )

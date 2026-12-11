@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
+import { X } from 'lucide-react'
 import { Brand, Size } from '@/lib/types'
 
 interface CenefaFiltersProps {
@@ -59,7 +60,7 @@ export default function CenefaFilters({ brands, sizes, currentFilters }: CenefaF
       </select>
 
       {hasFilters && (
-        <button className="btn btn-ghost btn-sm" onClick={clearFilters}>✕ Limpiar</button>
+        <button className="btn btn-ghost btn-sm" onClick={clearFilters}><X size={14} /> Limpiar</button>
       )}
     </div>
   )

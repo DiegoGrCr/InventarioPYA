@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google'
 import './globals.css'
 import AppShell from '@/components/layout/AppShell'
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration'
@@ -9,10 +9,25 @@ import { AdminProvider } from '@/contexts/AdminContext'
 import { isAdminSession } from '@/lib/auth'
 import { Analytics } from '@vercel/analytics/next'
 
-const inter = Inter({
+const geist = Geist({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
-  variable: '--font-inter',
+  variable: '--font-sans',
+  display: 'swap',
+})
+
+// Monoespaciada para etiquetas y datos técnicos (medidas, m², SKU)
+const geistMono = Geist_Mono({
+  subsets: ['latin'],
+  variable: '--font-mono',
+  display: 'swap',
+})
+
+// Serif itálica, solo como acento editorial en titulares
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['italic'],
+  variable: '--font-serif',
   display: 'swap',
 })
 
@@ -30,10 +45,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isAdmin = await isAdminSession()
 
   return (
-    <html lang="es" className={inter.variable}>
+    <html lang="es" className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}>
       <head>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <meta name="theme-color" content="#6366f1" />
+        <meta name="theme-color" content="#f3f2ee" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body>

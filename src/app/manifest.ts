@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Sistema de inventario para Pisos y Azulejos de Jalpan',
     start_url: '/',
     display: 'standalone',
-    background_color: '#f7f6f2',
-    theme_color: '#6366f1',
+    background_color: '#f3f2ee',
+    theme_color: '#173c36',
     orientation: 'portrait',
     icons: [
       { src: '/icons/icon-72x72.png',   sizes: '72x72',   type: 'image/png' },

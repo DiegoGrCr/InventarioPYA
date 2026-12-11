@@ -26,7 +26,7 @@ export default function DeleteAccessoryBtn({ accessoryId }: { accessoryId: strin
 
   return (
     <button className="btn btn-danger" onClick={() => setConfirming(true)}>
-      <Trash2 size={16} /> Eliminar
+      <Trash2 size={16} /> <span className="btn-label">Eliminar</span>
     </button>
   )
 }
