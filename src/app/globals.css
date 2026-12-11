@@ -2916,3 +2916,15 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
   font-weight: 600;
   color: var(--accent);
 }
+
+/* Selector de medida con alta rápida */
+.size-new-inputs { display: flex; align-items: center; gap: 6px; }
+.size-new-inputs .form-input { flex: 1; min-width: 0; }
+.size-new-inputs > span { color: var(--text-muted); font-size: 13px; }
+.size-new-hint { display: block; margin-top: 4px; font-size: 12px; color: var(--text-muted); }
+.size-new-error { display: block; margin-top: 4px; font-size: 12px; color: var(--danger); }
+.size-new-link {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 0;
+  background: none; border: 0; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--primary);
+}
+.size-new-link:hover { text-decoration: underline; }

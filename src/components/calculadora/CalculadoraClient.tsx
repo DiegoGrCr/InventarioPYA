@@ -1,5 +1,6 @@
 'use client'
 
+import { sizeAreaM2 } from '@/lib/pricing'
 import { useState, useRef, useEffect } from 'react'
 import { Search, X, Layers, Calculator, ChevronDown } from 'lucide-react'
 import { formatPrice } from '@/lib/utils'
@@ -114,9 +115,10 @@ export default function CalculadoraClient({ products }: { products: ProductSumma
 
   const m2Total    = m2Net > 0 ? parseFloat((m2Net * (1 + waste / 100)).toFixed(4)) : 0
   const m2Waste    = parseFloat((m2Total - m2Net).toFixed(4))
-  const m2PerPiece = sqm > 0 && pcsBox > 0 ? sqm / pcsBox : 0
+  // Área real de una pieza (ancho × alto); si no hay medida, m² de caja ÷ piezas
+  const m2PerPiece = sizeAreaM2(selectedProduct?.size?.width, selectedProduct?.size?.height) ?? (sqm > 0 && pcsBox > 0 ? sqm / pcsBox : 0)
   const priceBox   = price > 0 && sqm > 0 ? price * sqm : 0
-  const pricePiece = priceBox > 0 && pcsBox > 0 ? priceBox / pcsBox : 0
+  const pricePiece = price > 0 && m2PerPiece > 0 ? price * m2PerPiece : 0
 
   // Opción A — cajas enteras (ceil), posible sobrante
   const boxesA    = sqm > 0 && m2Total > 0 ? Math.ceil(m2Total / sqm) : 0

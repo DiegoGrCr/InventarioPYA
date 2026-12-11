@@ -13,11 +13,12 @@ export default function SizesManager({ initialSizes }: { initialSizes: Size[] })
   const [loading, setLoading] = useState(false)
 
   const handleAdd = async () => {
-    const w = parseInt(width)
-    const h = parseInt(height)
+    const w = parseFloat(width)
+    const h = parseFloat(height)
     if (!w || !h) return
     setLoading(true)
-    await createSize(w, h)
+    const res = await createSize(w, h)
+    if ('error' in res) alert(res.error)
     setWidth('')
     setHeight('')
     setLoading(false)
@@ -35,11 +36,11 @@ export default function SizesManager({ initialSizes }: { initialSizes: Size[] })
       <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', alignItems: 'flex-end' }}>
         <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
           <label className="form-label">Ancho (cm)</label>
-          <input type="number" className="form-input" value={width} onChange={(e) => setWidth(e.target.value)} placeholder="60" min="1" />
+          <input type="number" className="form-input" value={width} onChange={(e) => setWidth(e.target.value)} placeholder="60.5" min="0" step="0.1" />
         </div>
         <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
           <label className="form-label">Alto (cm)</label>
-          <input type="number" className="form-input" value={height} onChange={(e) => setHeight(e.target.value)} placeholder="120" min="1" onKeyDown={(e) => e.key === 'Enter' && handleAdd()} />
+          <input type="number" className="form-input" value={height} onChange={(e) => setHeight(e.target.value)} placeholder="60.5" min="0" step="0.1" onKeyDown={(e) => e.key === 'Enter' && handleAdd()} />
         </div>
         <button className="btn btn-primary" onClick={handleAdd} disabled={loading}><Plus size={16} /> Agregar</button>
       </div>

@@ -2,6 +2,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { isAdminSession } from '@/lib/auth'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { piecePrice as calcPiecePrice, boxPrice as calcBoxPrice } from '@/lib/pricing'
 import { formatPrice } from '@/lib/utils'
 import { Pencil, Grid3x3, Ruler, Info, FileText, Calculator } from 'lucide-react'
 import MeshBodegaStockControl from '@/components/meshes/MeshBodegaStockControl'
@@ -34,12 +35,11 @@ export default async function MeshDetailPage({ params }: { params: Promise<{ id:
   // Datos de la presentación: lo primero que pregunta el cliente después del precio
   // Precio de una sola pieza: en venta por caja se reparte el precio de la caja
   // entre sus piezas; en venta por pieza sin precio capturado se calcula desde el m²
-  const piecePrice = isPieza
-    ? (item.price_per_box ?? (item.price_per_sqm && item.sqm_per_box ? item.price_per_sqm * item.sqm_per_box : null))
-    : (item.price_per_box && item.pieces_per_box ? item.price_per_box / item.pieces_per_box : null)
-  const boxPrice = isPieza
-    ? (item.price_per_box && item.pieces_per_box ? item.price_per_box * item.pieces_per_box : null)
-    : item.price_per_box
+  // Pieza: área real de la pieza (ancho × alto) × precio por m².
+  // Caja: m² registrados por caja × precio por m².
+  const pricing = { ...item, width: size?.width ?? null, height: size?.height ?? null }
+  const piecePrice = calcPiecePrice(pricing)
+  const boxPrice = calcBoxPrice(pricing)
 
   const priceFacts = [
     { label: isPieza ? 'm² por pieza' : 'm² por caja', value: item.sqm_per_box, unit: 'm²' },

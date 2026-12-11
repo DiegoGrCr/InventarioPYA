@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { createMesh, updateMesh, findMeshesByName } from '@/actions/meshes'
 import { uploadImage } from '@/actions/uploads'
 import { getPastedImage, prepareImage } from '@/lib/imageClipboard'
+import { sizeAreaM2 } from '@/lib/pricing'
+import SizeSelect from '@/components/management/SizeSelect'
 import { Brand, Size, Mesh, WAREHOUSES } from '@/lib/types'
 import { Camera, Loader2, Save, CheckCircle, AlertTriangle } from 'lucide-react'
 
@@ -31,6 +33,17 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
   const [piecesPerBox, setPiecesPerBox] = useState(mesh?.pieces_per_box?.toString() || '')
   const [saleUnit, setSaleUnit] = useState(mesh?.sale_unit || 'caja')
   const isPieza = saleUnit === 'pieza'
+  const [pieceArea, setPieceArea] = useState<number | null>(() => {
+    const sz = sizes.find(x => x.id === mesh?.size_id)
+    return sz ? sizeAreaM2(sz.width, sz.height) : null
+  })
+  // Al elegir medida: guarda el área real de la pieza y, si se vende por
+  // pieza y aún no hay m² por pieza, lo llena con esa área.
+  const handleSizeChange = (sz: Size | null) => {
+    const area = sz ? sizeAreaM2(sz.width, sz.height) : null
+    setPieceArea(area)
+    if (area && isPieza && !sqmPerBox) setSqmPerBox(String(Math.round(area * 10000) / 10000))
+  }
 
   const initialBodegaMap = Object.fromEntries(bodegaStock.map(b => [b.bodega, b.stock]))
   const [bodegaEnabled, setBodegaEnabled] = useState<Record<string, boolean>>(
@@ -57,6 +70,10 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
     : null
 
   // Para pieza: precio de la caja completa del proveedor = precio/pieza × piezas/caja
+  // Precio por pieza (venta por caja) = área real de la pieza × precio por m²
+  const computedPiecePrice = !isPieza && pieceArea && parseFloat(pricePerSqm) > 0
+    ? (pieceArea * parseFloat(pricePerSqm)).toFixed(2)
+    : null
   const computedSupplierBoxPrice = isPieza && computedPricePerBox && piecesPerBox && parseFloat(piecesPerBox) > 0
     ? (parseFloat(computedPricePerBox) * parseFloat(piecesPerBox)).toFixed(2)
     : null
@@ -216,10 +233,7 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
         </div>
         <div className="form-group">
           <label className="form-label">Medida</label>
-          <select name="size_id" className="form-select" defaultValue={mesh?.size_id || ''}>
-            <option value="">Seleccionar...</option>
-            {sizes.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
+          <SizeSelect sizes={sizes} defaultValue={mesh?.size_id} onChange={handleSizeChange} />
         </div>
       </div>
 
@@ -286,6 +300,11 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
           {computedPricePerBox && (
             <small style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px', display: 'block' }}>
               = ${computedPricePerBox} {isPieza ? '/pieza' : '/caja'}
+            </small>
+          )}
+          {computedPiecePrice && (
+            <small style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px', display: 'block' }}>
+              = ${computedPiecePrice} /pieza ({Math.round(pieceArea! * 10000) / 10000} m² por pieza)
             </small>
           )}
           {computedSupplierBoxPrice && (

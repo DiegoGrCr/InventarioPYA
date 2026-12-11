@@ -4,6 +4,8 @@ import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { createAdminSupabaseClient } from '@/lib/supabase/adminClient'
 import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
+import { sizeLabel } from '@/lib/pricing'
+import type { Size } from '@/lib/types'
 
 export async function getBrands() {
   const supabase = await createServerSupabaseClient()
@@ -39,15 +41,28 @@ export async function getSizes() {
   return (data || []).sort((a, b) => (a.width * a.height) - (b.width * b.height))
 }
 
-export async function createSize(width: number, height: number) {
+// Acepta decimales (ej. 60.5 x 60.5): hay piezas cuya medida real no es la
+// nominal, y el área exacta se usa para el precio por pieza y la calculadora.
+// Si la medida ya existe, devuelve la existente en vez de duplicarla.
+export async function createSize(width: number, height: number): Promise<{ error: string } | { success: true; size: Size }> {
   const authError = await requireAdmin()
   if (authError) return { error: authError.error }
+  if (!(width > 0 && height > 0 && width < 1000 && height < 1000)) return { error: 'Medida inválida' }
+  const w = Math.round(width * 100) / 100
+  const h = Math.round(height * 100) / 100
   const supabase = createAdminSupabaseClient()
-  const label = `${width}x${height}`
-  const { error } = await supabase.from('sizes').insert({ width, height, label })
-  if (error) return { error: error.message }
+  const label = sizeLabel(w, h)
+
+  const { data: existing } = await supabase.from('sizes').select('*').eq('label', label).maybeSingle()
+  if (existing) return { success: true, size: existing as Size }
+
+  const { data, error } = await supabase.from('sizes').insert({ width: w, height: h, label }).select('*').single()
+  if (error) {
+    if (/integer/i.test(error.message)) return { error: 'La base de datos aún no acepta medidas con decimales (falta actualizarla en Supabase).' }
+    return { error: error.message }
+  }
   revalidatePath('/medidas')
-  return { success: true }
+  return { success: true, size: data as Size }
 }
 
 export async function deleteSize(id: string) {

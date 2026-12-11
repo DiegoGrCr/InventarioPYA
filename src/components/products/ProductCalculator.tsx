@@ -1,5 +1,6 @@
 'use client'
 
+import { sizeAreaM2 } from '@/lib/pricing'
 import { useState } from 'react'
 import { Calculator } from 'lucide-react'
 import { formatPrice } from '@/lib/utils'
@@ -52,8 +53,9 @@ export default function ProductCalculator({
   // ── Pisos (caja) ─────────────────────────────────────────────────────────
   const pcsBox      = piecesPerBox || 0
   const priceBox    = pricePerSqm && sqm ? pricePerSqm * sqm : 0
-  const pricePiece  = priceBox && pcsBox ? priceBox / pcsBox : 0
-  const m2PerPiece  = sqm && pcsBox ? sqm / pcsBox : 0
+  // Área real de una pieza (ancho × alto); si no hay medida, m² de caja ÷ piezas
+  const m2PerPiece  = sizeAreaM2(sizeWidth, sizeHeight) ?? (sqm && pcsBox ? sqm / pcsBox : 0)
+  const pricePiece  = pricePerSqm && m2PerPiece ? pricePerSqm * m2PerPiece : 0
 
   // Opción A — solo cajas enteras (ceil), posible sobrante
   const boxesA  = !isPieza && sqm > 0 && m2Total > 0 ? Math.ceil(m2Total / sqm) : 0
