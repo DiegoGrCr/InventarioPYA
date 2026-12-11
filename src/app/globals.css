@@ -2781,3 +2781,115 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 @media (max-width: 768px) {
   .hm-cat-img img.is-contain { padding: 8px; }
 }
+
+/* =====================================================================
+   AVISO "INSTALAR APP"
+   Escritorio: abajo a la izquierda. Celular: arriba, bajo el encabezado,
+   para no tapar precio ni existencias en la vista de producto.
+   ===================================================================== */
+.install-card {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 450;
+  width: min(360px, calc(100vw - 24px));
+  padding: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: installIn 320ms cubic-bezier(.2,.8,.2,1);
+}
+.install-card.is-closing { animation: installOut 220ms ease forwards; }
+@keyframes installIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes installOut { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+.install-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.install-close:hover { background: var(--bg-surface-hover); color: var(--text); }
+
+.install-head { display: flex; align-items: center; gap: 12px; padding-right: 26px; }
+.install-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px var(--border), 0 4px 12px -4px rgba(32,38,36,0.3);
+}
+.install-title { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+.install-sub { margin-top: 1px; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+
+.install-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px;
+  background: var(--bg-surface-hover);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+}
+.install-steps li { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.5; color: var(--text); }
+.install-steps small { display: block; font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+.install-step-n {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.install-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  margin: 0 1px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.install-key svg { color: var(--accent); }
+
+.install-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+@media (max-width: 768px) {
+  .install-card {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: auto;
+    top: calc(var(--header-height) + 10px);
+    animation-name: installInTop;
+  }
+  .install-card.is-closing { animation-name: installOutTop; }
+  @keyframes installInTop { from { opacity: 0; transform: translateY(-12px) scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes installOutTop { to { opacity: 0; transform: translateY(-12px) scale(0.98); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install-card, .install-card.is-closing { animation: none; }
+}
