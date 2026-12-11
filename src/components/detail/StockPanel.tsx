@@ -46,6 +46,14 @@ export default function StockPanel({ rows: initialRows, total: initialTotal, uni
   const status = getStockStatus(total)
   const max = Math.max(1, ...rows.map(r => r.stock))
 
+  // Resumen de dónde hay existencia, visible junto al total sin hacer scroll
+  const withStock = rows.filter(r => r.stock > 0)
+  const where = !byBodega
+    ? (locations && locations.length > 0 ? (locations.length === 1 ? `en ${locations[0]}` : `en ${locations.length} bodegas`) : null)
+    : withStock.length === 0 ? null
+    : withStock.length <= 2 ? `en ${withStock.map(r => r.bodega).join(' y ')}`
+    : `en ${withStock.length} bodegas`
+
   const adjustBodega = async (bodega: string, n: number) => {
     if (n < 0 || !onAdjustBodega) return
     setRows(prev => prev.map(r => (r.bodega === bodega ? { ...r, stock: n } : r)))
@@ -68,6 +76,7 @@ export default function StockPanel({ rows: initialRows, total: initialTotal, uni
         <div>
           <div className="stock-panel-label">Existencias</div>
           <div className="stock-panel-total">{total} <span>{unitFor(total, unit)}</span></div>
+          {where && <div className="stock-panel-where"><Warehouse size={13} /> {where}</div>}
         </div>
         <span className={`stock-pill is-${status}`}>{getStockLabel(total)}</span>
       </div>

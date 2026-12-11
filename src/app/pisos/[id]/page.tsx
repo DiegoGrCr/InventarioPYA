@@ -32,18 +32,23 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const mainPrice = isPieza && item.price_per_box ? item.price_per_box : item.price_per_sqm
   const mainUnit = isPieza && item.price_per_box ? 'pieza' : 'm²'
   // Datos de la presentación: lo primero que pregunta el cliente después del precio
-  const priceFacts = isPieza && item.price_per_box
-    ? [
-        { label: 'm² por pieza', value: item.sqm_per_box, unit: 'm²' },
-        { label: 'Piezas por caja', value: item.pieces_per_box, unit: 'pzs' },
-        { label: 'Precio por caja', value: item.pieces_per_box ? formatPrice(item.price_per_box * item.pieces_per_box) : null },
-        { label: 'Precio por m²', value: item.price_per_sqm ? formatPrice(item.price_per_sqm) : null },
-      ]
-    : [
-        { label: 'm² por caja', value: item.sqm_per_box, unit: 'm²' },
-        { label: 'Piezas por caja', value: item.pieces_per_box, unit: 'pzs' },
-        { label: 'Precio por caja', value: item.price_per_box ? formatPrice(item.price_per_box) : null },
-      ]
+  // Precio de una sola pieza: en venta por caja se reparte el precio de la caja
+  // entre sus piezas; en venta por pieza sin precio capturado se calcula desde el m²
+  const piecePrice = isPieza
+    ? (item.price_per_box ?? (item.price_per_sqm && item.sqm_per_box ? item.price_per_sqm * item.sqm_per_box : null))
+    : (item.price_per_box && item.pieces_per_box ? item.price_per_box / item.pieces_per_box : null)
+  const boxPrice = isPieza
+    ? (item.price_per_box && item.pieces_per_box ? item.price_per_box * item.pieces_per_box : null)
+    : item.price_per_box
+
+  const priceFacts = [
+    { label: isPieza ? 'm² por pieza' : 'm² por caja', value: item.sqm_per_box, unit: 'm²' },
+    { label: 'Piezas por caja', value: item.pieces_per_box, unit: 'pzs' },
+    // Si el precio grande ya es por pieza, no se repite aquí
+    { label: 'Precio por pieza', value: piecePrice && mainUnit !== 'pieza' ? formatPrice(piecePrice) : null },
+    { label: 'Precio por caja', value: boxPrice ? formatPrice(boxPrice) : null },
+    { label: 'Precio por m²', value: mainUnit !== 'm²' && item.price_per_sqm ? formatPrice(item.price_per_sqm) : null },
+  ]
 
   const specHint = [brand?.name, item.finish, item.pieces_per_box ? `${item.pieces_per_box} pzs/caja` : null].filter(Boolean).join(' · ')
 

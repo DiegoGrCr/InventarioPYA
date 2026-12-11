@@ -2893,3 +2893,26 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 @media (prefers-reduced-motion: reduce) {
   .install-card, .install-card.is-closing { animation: none; }
 }
+
+/* Ficha de la caja con 4 datos: las etiquetas pueden ocupar dos líneas */
+.price-fact dt { white-space: normal; line-height: 1.3; }
+@media (min-width: 769px) {
+  .price-facts:has(> :nth-child(4)) .price-fact { padding: 10px 10px 11px; }
+  .price-facts:has(> :nth-child(4)) .price-fact dd { font-size: 16.5px; }
+}
+@media (max-width: 768px) {
+  /* 2×2 compacto: en media columna la etiqueta cabe en una línea */
+  .price-facts:has(> :nth-child(4)) .price-fact { padding: 7px 10px 8px; }
+  .price-facts:has(> :nth-child(4)) .price-fact dt { white-space: nowrap; }
+  .price-facts:has(> :nth-child(4)) .price-fact dd { font-size: 15px; margin-top: 2px; }
+  .detail-gallery .detail-image { height: min(24vh, 200px); }
+}
+.stock-panel-where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
