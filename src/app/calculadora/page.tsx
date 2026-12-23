@@ -1,7 +1,10 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import CalculadoraClient from '@/components/calculadora/CalculadoraClient'
 
-export default async function CalculadoraPage() {
+export default async function CalculadoraPage({ searchParams }: { searchParams: Promise<{ m2?: string }> }) {
+  // El inicio manda los metros ya escritos (?m2=12)
+  const { m2 } = await searchParams
+  const initialMetros = Number(m2) > 0 ? String(Number(m2)) : ''
   const supabase = await createServerSupabaseClient()
 
   const { data: products } = await supabase
@@ -19,7 +22,7 @@ export default async function CalculadoraPage() {
         </div>
       </div>
       {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-      <CalculadoraClient products={(products || []) as any} />
+      <CalculadoraClient products={(products || []) as any} initialMetros={initialMetros} />
     </div>
   )
 }

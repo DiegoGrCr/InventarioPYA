@@ -38,7 +38,7 @@ const WASTE_OPTIONS = [
   { value: '20', label: '20%', desc: 'Formas irregulares' },
 ]
 
-export default function CalculadoraClient({ products }: { products: ProductSummary[] }) {
+export default function CalculadoraClient({ products, initialMetros = '' }: { products: ProductSummary[]; initialMetros?: string }) {
   const [productSearch, setProductSearch] = useState('')
   const [selectedProduct, setSelectedProduct] = useState<ProductSummary | null>(null)
   const [showDropdown, setShowDropdown] = useState(false)
@@ -50,7 +50,7 @@ export default function CalculadoraClient({ products }: { products: ProductSumma
 
   // Area input mode
   const [areaMode, setAreaMode] = useState<'metros' | 'dimensiones'>('metros')
-  const [metros, setMetros]     = useState('')
+  const [metros, setMetros]     = useState(initialMetros)
   const [largo, setLargo]       = useState('')
   const [ancho, setAncho]       = useState('')
 
