@@ -26,7 +26,7 @@ export default function BrandSelect({ brands: initialBrands, defaultValue, name 
     if (!newName.trim()) { setError('Escribe el nombre de la marca'); return }
     setSaving(true)
     setError('')
-    const res = await createBrand(newName, imported)
+    const res = await createBrand(newName, imported).catch(() => ({ error: 'No hay conexión. Intenta de nuevo.' }))
     setSaving(false)
     if ('error' in res) { setError(res.error); return }
     setBrands(prev => (prev.some(b => b.id === res.brand.id) ? prev : [...prev, res.brand]))

@@ -182,7 +182,7 @@ export default function CenefaForm({ brands, sizes, cenefa, bodegaStock = [] }: 
           <label className="image-upload" style={{ cursor: uploading ? 'wait' : 'pointer' }}>
             <div className="image-upload-icon">{uploading ? <Loader2 size={32} className="spin" /> : <Camera size={32} />}</div>
             <p>{uploading ? 'Subiendo imagen...' : 'Click para subir, o pega con Ctrl+V'}</p>
-            <small>Copia la foto (o haz una captura) y pega aquí con Ctrl+V</small>
+            <small>Foto o captura de pantalla; si pesa mucho se reduce sola</small>
             <input
               type="file"
               name="image_file"

@@ -2663,3 +2663,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 .size-new-link:hover { text-decoration: underline; }
 .size-new-check { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; }
 .size-new-check input { accent-color: var(--primary); }
+.size-new-inputs.is-size .form-input { padding-inline: 12px; appearance: textfield; -moz-appearance: textfield; }
+.size-new-inputs.is-size .form-input::-webkit-inner-spin-button { display: none; }
+.size-new-actions { display: flex; gap: 6px; margin-top: 6px; }
+.size-new-actions .btn-primary { flex: 1; }

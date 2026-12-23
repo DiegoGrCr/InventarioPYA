@@ -41,7 +41,7 @@ export default function SizeSelect({ sizes: initialSizes, defaultValue, name = '
     if (!(w > 0 && h > 0)) { setError('Escribe ancho y alto en cm'); return }
     setSaving(true)
     setError('')
-    const res = await createSize(w, h)
+    const res = await createSize(w, h).catch(() => ({ error: 'No hay conexión. Intenta de nuevo.' }))
     setSaving(false)
     if ('error' in res) { setError(res.error); return }
     setSizes(prev => (prev.some(s => s.id === res.size.id) ? prev : [...prev, res.size]))
@@ -69,7 +69,7 @@ export default function SizeSelect({ sizes: initialSizes, defaultValue, name = '
         </select>
       ) : (
         <div className="size-new">
-          <div className="size-new-inputs">
+          <div className="size-new-inputs is-size">
             <input
               type="number" inputMode="decimal" step="0.1" min="0" className="form-input" autoFocus
               placeholder="Ancho" aria-label="Ancho en cm" value={width} onChange={e => setWidth(e.target.value)}
@@ -82,8 +82,10 @@ export default function SizeSelect({ sizes: initialSizes, defaultValue, name = '
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); save() } if (e.key === 'Escape') cancel() }}
             />
             <span className="size-new-unit">cm</span>
-            <button type="button" className="btn btn-primary btn-icon" onClick={save} disabled={saving} aria-label="Guardar medida">
-              {saving ? <Loader2 size={15} className="spin" /> : <Check size={15} />}
+          </div>
+          <div className="size-new-actions">
+            <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
+              {saving ? <Loader2 size={15} className="spin" /> : <Check size={15} />} Guardar
             </button>
             <button type="button" className="btn btn-secondary btn-icon" onClick={cancel} aria-label="Cancelar">
               <X size={15} />
