@@ -2699,21 +2699,9 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 .photos + .form-hint { margin-top: 10px; }
 .photos-error { padding: 8px 12px; margin-bottom: 8px; background: var(--danger-light); color: var(--danger); border-radius: var(--radius-sm); font-size: 13px; }
 
-/* ---------- Calculadora en el inicio, justo debajo del buscador ---------- */
-.hm-calc { padding: 18px 20px 18px 24px; background: #fff; border: 1px solid var(--border); color: var(--text); }
-.hm-calc h2 { font-size: 21px; }
-.hm-calc p { margin-top: 4px; font-size: 15px; color: var(--text-secondary); }
-.hm-calc-field { background: var(--bg-surface-hover); border: 1px solid var(--border-strong); }
-.hm-top + .hm-calc { margin-top: -28px; }
-.hm-calc + .hm-wall { margin-top: -28px; }
-
 @media (max-width: 768px) {
   .faces { padding: 0 16px; margin-top: 10px; }
   .faces-row button { width: 52px; height: 52px; }
-  .hm-calc { margin-inline: 0; padding: 16px; gap: 12px; border-radius: 14px; }
-  .hm-calc h2 { font-size: 19px; }
-  .hm-calc p, .hm-calc label { display: none; }
-  .hm-calc-field, .hm-calc .btn { height: 48px; }
   .photos { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
 /* En computadora la foto se acorta para que las miniaturas queden a la vista */
