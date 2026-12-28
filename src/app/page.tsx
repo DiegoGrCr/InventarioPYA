@@ -173,6 +173,21 @@ export default async function HomePage() {
         </form>
       </section>
 
+      <section className="hm-calc">
+        <div>
+          <h2>¿Cuántas cajas necesitas?</h2>
+          <p>Escribe los metros a cubrir y elige el piso: te da cajas, piezas, costo y pegapiso.</p>
+        </div>
+        <form action="/calculadora" method="GET">
+          <label htmlFor="home-m2">Metros a cubrir</label>
+          <span className="hm-calc-field">
+            <input id="home-m2" aria-label="Metros a cubrir" name="m2" type="number" inputMode="decimal" min="0" step="0.01" placeholder="12" required />
+            <span aria-hidden="true">m²</span>
+          </span>
+          <button type="submit" className="btn btn-primary">Calcular</button>
+        </form>
+      </section>
+
       {exhibit.length > 0 && (
         <section className="hm-wall" aria-labelledby="hm-wall-title">
           <div className="hm-wall-head">
@@ -259,21 +274,6 @@ export default async function HomePage() {
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="hm-calc">
-        <div>
-          <h2>¿Cuántas cajas necesitas?</h2>
-          <p>Escribe los metros a cubrir y elige el piso: te da cajas, piezas, costo y pegapiso.</p>
-        </div>
-        <form action="/calculadora" method="GET">
-          <label htmlFor="home-m2">Metros a cubrir</label>
-          <span className="hm-calc-field">
-            <input id="home-m2" name="m2" type="number" inputMode="decimal" min="0" step="0.01" placeholder="12" required />
-            <span aria-hidden="true">m²</span>
-          </span>
-          <button type="submit" className="btn btn-primary">Calcular</button>
-        </form>
       </section>
 
       {brands.length > 0 && (

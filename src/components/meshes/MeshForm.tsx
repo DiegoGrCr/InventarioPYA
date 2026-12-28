@@ -1,15 +1,14 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createMesh, updateMesh, findMeshesByName } from '@/actions/meshes'
-import { uploadImage } from '@/actions/uploads'
-import { getPastedImage, prepareImage } from '@/lib/imageClipboard'
+import PhotoFields from '@/components/management/PhotoFields'
 import { sizeAreaM2 } from '@/lib/pricing'
 import SizeSelect from '@/components/management/SizeSelect'
 import BrandSelect from '@/components/management/BrandSelect'
 import { Brand, Size, Mesh, WAREHOUSES } from '@/lib/types'
-import { Camera, Loader2, Save, CheckCircle, AlertTriangle } from 'lucide-react'
+import { Loader2, Save, CheckCircle, AlertTriangle } from 'lucide-react'
 
 type NameMatch = { id: string; name: string; brand: { name: string } | null; size: { label: string } | null }
 
@@ -25,10 +24,7 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
   const formRef = useRef<HTMLFormElement>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [preview, setPreview] = useState<string | null>(mesh?.image_url || null)
-  const [imageUrl, setImageUrl] = useState<string | null>(mesh?.image_url || null)
   const [uploading, setUploading] = useState(false)
-  const [uploadError, setUploadError] = useState('')
   const [pricePerSqm, setPricePerSqm] = useState(mesh?.price_per_sqm?.toString() || '')
   const [sqmPerBox, setSqmPerBox] = useState(mesh?.sqm_per_box?.toString() || '')
   const [piecesPerBox, setPiecesPerBox] = useState(mesh?.pieces_per_box?.toString() || '')
@@ -79,61 +75,6 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
     ? (parseFloat(computedPricePerBox) * parseFloat(piecesPerBox)).toFixed(2)
     : null
 
-  const processImageFile = async (file: File) => {
-    // Show local preview immediately
-    const reader = new FileReader()
-    reader.onloadend = () => setPreview(reader.result as string)
-    reader.readAsDataURL(file)
-
-    setUploading(true)
-    setUploadError('')
-    try {
-      const result = await uploadImage(await prepareImage(file), 'mallas')
-      if ('error' in result) {
-        setUploadError(result.error)
-        setPreview(null)
-        setImageUrl(mesh?.image_url || null)
-      } else {
-        setImageUrl(result.url)
-      }
-    } catch {
-      setUploadError('Error al conectar con el servidor de imágenes')
-      setPreview(null)
-      setImageUrl(mesh?.image_url || null)
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) processImageFile(file)
-  }
-
-  // Permite pegar una imagen copiada (Ctrl+V) en vez de solo seleccionar un
-  // archivo — si el portapapeles no trae una imagen, no hace nada y el pegado
-  // normal (ej. en un campo de texto) sigue funcionando igual.
-  useEffect(() => {
-    const handlePaste = (e: ClipboardEvent) => {
-      if (uploading) return
-      const file = getPastedImage(e)
-      if (!file) return
-      e.preventDefault()
-      processImageFile(file)
-    }
-    window.addEventListener('paste', handlePaste)
-    return () => window.removeEventListener('paste', handlePaste)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uploading])
-
-  const handleRemoveImage = () => {
-    setPreview(null)
-    setImageUrl(null)
-    setUploadError('')
-    const input = formRef.current?.querySelector('input[name=image_file]') as HTMLInputElement
-    if (input) input.value = ''
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (uploading) return
@@ -156,44 +97,15 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="form-card">
-      {/* Hidden input carries the Supabase URL to the server action */}
-      <input type="hidden" name="image_url" value={imageUrl || ''} />
-
       {error && <div style={{ padding: '12px', background: 'var(--danger-light)', color: 'var(--danger)', borderRadius: 'var(--radius-sm)', marginBottom: '20px', fontSize: '14px' }}>{error}</div>}
 
-      <div className="form-group">
-        <label className="form-label">Foto de la malla</label>
-        {uploadError && (
-          <div style={{ padding: '8px 12px', background: 'var(--danger-light)', color: 'var(--danger)', borderRadius: 'var(--radius-sm)', marginBottom: '8px', fontSize: '13px' }}>
-            {uploadError}
-          </div>
-        )}
-        {preview ? (
-          <div className="image-preview">
-            <img src={preview} alt="Preview" />
-            {uploading && (
-              <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius)', color: '#fff', fontSize: '14px' }}>
-                ⏳ Subiendo...
-              </div>
-            )}
-            {!uploading && <button type="button" className="image-preview-remove" onClick={handleRemoveImage}>✕</button>}
-          </div>
-        ) : (
-          <label className="image-upload" style={{ cursor: uploading ? 'wait' : 'pointer' }}>
-            <div className="image-upload-icon">{uploading ? <Loader2 size={32} className="spin" /> : <Camera size={32} />}</div>
-            <p>{uploading ? 'Subiendo imagen...' : 'Click para subir, o pega con Ctrl+V'}</p>
-            <small>Foto o captura de pantalla; si pesa mucho se reduce sola</small>
-            <input
-              type="file"
-              name="image_file"
-              accept="image/*"
-              onChange={handleImageChange}
-              disabled={uploading}
-              style={{ display: 'none' }}
-            />
-          </label>
-        )}
-      </div>
+      <PhotoFields
+        label="Fotos de la malla"
+        folder="mallas"
+        initialUrl={mesh?.image_url}
+        initialExtras={mesh?.extra_images}
+        onUploadingChange={setUploading}
+      />
 
       <div className="form-group">
         <label className="form-label">Nombre de la malla *</label>
@@ -360,7 +272,7 @@ export default function MeshForm({ brands, sizes, mesh, bodegaStock = [] }: Mesh
 
       <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
         <button type="submit" className="btn btn-primary" disabled={loading || uploading}>
-          {loading ? <><Loader2 size={15} className="spin" /> Guardando...</> : uploading ? <><Loader2 size={15} className="spin" /> Subiendo imagen...</> : mesh ? <><Save size={15} /> Actualizar</> : <><CheckCircle size={15} /> Crear Malla</>}
+          {loading ? <><Loader2 size={15} className="spin" /> Guardando...</> : uploading ? <><Loader2 size={15} className="spin" /> Subiendo foto...</> : mesh ? <><Save size={15} /> Actualizar</> : <><CheckCircle size={15} /> Crear Malla</>}
         </button>
         <button type="button" className="btn btn-secondary" onClick={() => router.back()}>Cancelar</button>
       </div>

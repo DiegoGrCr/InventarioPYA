@@ -24,6 +24,8 @@ export interface Product {
   size_id: string | null
   sku: string | null
   image_url: string | null
+  /** Fotos de otras caras del mismo modelo */
+  extra_images?: string[] | null
   finish: string | null
   color: string | null
   bodegas: string[] | null
@@ -49,6 +51,8 @@ export interface Mesh {
   size_id: string | null
   sku: string | null
   image_url: string | null
+  /** Fotos de otras caras del mismo modelo */
+  extra_images?: string[] | null
   finish: string | null
   color: string | null
   stock: number
@@ -73,6 +77,8 @@ export interface Cenefa {
   size_id: string | null
   sku: string | null
   image_url: string | null
+  /** Fotos de otras caras del mismo modelo */
+  extra_images?: string[] | null
   finish: string | null
   color: string | null
   stock: number

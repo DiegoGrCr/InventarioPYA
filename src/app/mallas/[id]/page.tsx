@@ -74,6 +74,7 @@ export default async function MeshDetailPage({ params }: { params: Promise<{ id:
       <div className="detail-layout">
         <DetailGallery
           src={item.image_url}
+          extra={item.extra_images}
           alt={item.name}
           badge={size?.label}
           placeholder={<Grid3x3 size={72} strokeWidth={1} />}
@@ -97,6 +98,20 @@ export default async function MeshDetailPage({ params }: { params: Promise<{ id:
             <MeshBodegaStockControl meshId={item.id} initialStock={bodegaStock || []} total={item.stock} unit={stockUnit} />
           </PriceCard>
 
+          {item.sqm_per_box && (
+            <Collapsible title="Calcular material" icon={<Calculator size={16} />} hint="Cajas, costo y pegapiso">
+              <ProductCalculator
+                saleUnit={item.sale_unit ?? 'caja'}
+                sqmPerBox={item.sqm_per_box}
+                piecesPerBox={item.pieces_per_box}
+                pricePerSqm={item.price_per_sqm}
+                pricePerBox={item.price_per_box}
+                sizeWidth={size?.width ?? null}
+                sizeHeight={size?.height ?? null}
+              />
+            </Collapsible>
+          )}
+
           <Collapsible title="Detalles del producto" icon={<Info size={16} />} hint={specHint}>
             <SpecList
               rows={[
@@ -115,20 +130,6 @@ export default async function MeshDetailPage({ params }: { params: Promise<{ id:
           {item.description && (
             <Collapsible title="Descripción" icon={<FileText size={16} />}>
               <p className="collapsible-text">{item.description}</p>
-            </Collapsible>
-          )}
-
-          {item.sqm_per_box && (
-            <Collapsible title="Calcular material" icon={<Calculator size={16} />} hint="Cajas, costo y pegapiso">
-              <ProductCalculator
-                saleUnit={item.sale_unit ?? 'caja'}
-                sqmPerBox={item.sqm_per_box}
-                piecesPerBox={item.pieces_per_box}
-                pricePerSqm={item.price_per_sqm}
-                pricePerBox={item.price_per_box}
-                sizeWidth={size?.width ?? null}
-                sizeHeight={size?.height ?? null}
-              />
             </Collapsible>
           )}
         </div>

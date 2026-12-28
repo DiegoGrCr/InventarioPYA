@@ -3,6 +3,7 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { createAdminSupabaseClient } from '@/lib/supabase/adminClient'
 import { requireAdmin } from '@/lib/auth'
+import { extraImagesFrom } from '@/lib/fotos'
 import { revalidatePath } from 'next/cache'
 
 export async function getProducts(filters?: {
@@ -167,6 +168,7 @@ export async function createProduct(formData: FormData) {
     price_per_sqm: pricePerSqm,
     price_per_box: pricePerBox,
     image_url: imageUrl,
+    ...extraImagesFrom(formData),
   }).select('id').single()
 
   if (error) return { error: error.message }
@@ -210,6 +212,7 @@ export async function updateProduct(id: string, formData: FormData) {
     price_per_sqm: pricePerSqm,
     price_per_box: pricePerBox,
     image_url: imageUrl,
+    ...extraImagesFrom(formData),
   }).eq('id', id)
 
   if (error) return { error: error.message }
