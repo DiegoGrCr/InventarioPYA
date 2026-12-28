@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { piecePrice as calcPiecePrice, boxPrice as calcBoxPrice } from '@/lib/pricing'
 import { formatPrice, getMaterialLabel } from '@/lib/utils'
-import { Pencil, Layers, Ruler, Info, FileText, Calculator } from 'lucide-react'
+import { Pencil, Layers, Ruler, Info, FileText } from 'lucide-react'
 import ProductBodegaStockControl from '@/components/products/ProductBodegaStockControl'
 import DeleteProductBtn from '@/components/products/DeleteProductBtn'
+import CalculatorButton from '@/components/detail/CalculatorButton'
 import ProductCalculator from '@/components/products/ProductCalculator'
 import ShareButton from '@/components/ShareButton'
 import DetailGallery from '@/components/detail/DetailGallery'
@@ -95,23 +96,26 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             meta={item.sku ? `SKU ${item.sku}` : null}
           />
 
-          <PriceCard price={mainPrice} unit={mainUnit} facts={priceFacts}>
+          <PriceCard
+            price={mainPrice}
+            unit={mainUnit}
+            facts={priceFacts}
+            action={item.sqm_per_box ? (
+              <CalculatorButton title={[item.name, size?.label].filter(Boolean).join(' · ')}>
+                <ProductCalculator
+                  saleUnit={item.sale_unit ?? 'caja'}
+                  sqmPerBox={item.sqm_per_box}
+                  piecesPerBox={item.pieces_per_box}
+                  pricePerSqm={item.price_per_sqm}
+                  pricePerBox={item.price_per_box}
+                  sizeWidth={size?.width ?? null}
+                  sizeHeight={size?.height ?? null}
+                />
+              </CalculatorButton>
+            ) : null}
+          >
             <ProductBodegaStockControl productId={item.id} initialStock={bodegaStock || []} total={item.stock} unit={stockUnit} />
           </PriceCard>
-
-          {item.sqm_per_box && (
-            <Collapsible title="Calcular material" icon={<Calculator size={16} />} hint="Cajas, costo y pegapiso">
-              <ProductCalculator
-                saleUnit={item.sale_unit ?? 'caja'}
-                sqmPerBox={item.sqm_per_box}
-                piecesPerBox={item.pieces_per_box}
-                pricePerSqm={item.price_per_sqm}
-                pricePerBox={item.price_per_box}
-                sizeWidth={size?.width ?? null}
-                sizeHeight={size?.height ?? null}
-              />
-            </Collapsible>
-          )}
 
           <Collapsible title="Detalles del producto" icon={<Info size={16} />} hint={specHint}>
             <SpecList

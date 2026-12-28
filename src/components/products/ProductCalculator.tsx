@@ -2,7 +2,6 @@
 
 import { sizeAreaM2 } from '@/lib/pricing'
 import { useState } from 'react'
-import { Calculator } from 'lucide-react'
 import { formatPrice } from '@/lib/utils'
 
 interface ProductCalculatorProps {
@@ -102,10 +101,6 @@ export default function ProductCalculator({
   return (
     <div className="card">
       <div className="card-body">
-        <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Calculator size={16} /> Calculadora rápida
-        </h3>
-
         {/* Area input */}
         <div className="form-group" style={{ marginBottom: '12px' }}>
           <label className="form-label">Metros cuadrados a cubrir</label>

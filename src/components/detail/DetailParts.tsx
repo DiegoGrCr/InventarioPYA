@@ -65,6 +65,7 @@ export function PriceCard({
   price,
   unit,
   facts = [],
+  action,
   children,
 }: {
   price: number | null | undefined
@@ -72,12 +73,15 @@ export function PriceCard({
   unit?: string
   /** Datos de la presentación: m² por caja, piezas por caja, precio por caja... */
   facts?: PriceFact[]
+  /** Botón a un lado del precio (calculadora) */
+  action?: ReactNode
   children?: ReactNode
 }) {
   const visibleFacts = facts.filter(f => f.value !== null && f.value !== undefined && f.value !== '' && f.value !== false)
   return (
     <section className="price-card" aria-label="Precio e inventario">
       <div className="price-card-main">
+        <div>
         <div className="price-card-label">Precio{unit ? ` por ${unit}` : ''}</div>
         {price ? (
           <div className="price-card-value">
@@ -87,6 +91,8 @@ export function PriceCard({
         ) : (
           <div className="price-card-value is-empty">Sin precio</div>
         )}
+        </div>
+        {action}
       </div>
       {visibleFacts.length > 0 && (
         <dl className="price-facts">
