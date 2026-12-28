@@ -1,6 +1,6 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import Image from 'next/image'
+import Foto from '@/components/Foto'
 import { Search, ArrowRight } from 'lucide-react'
 import Exhibit from '@/components/home/Exhibit'
 import { formatPrice } from '@/lib/utils'
@@ -252,7 +252,7 @@ export default async function HomePage() {
               <div className="hm-dept-items">
                 {d.items.map(i => (
                   <Link key={i.id} href={`${d.href}/${i.id}`} className={d.cover ? 'is-cover' : undefined} title={tidy(i.name)}>
-                    <Image src={i.image_url} alt={tidy(i.name)} fill sizes="(max-width: 768px) 24vw, 150px" />
+                    <Foto src={i.image_url} alt={tidy(i.name)} fill sizes="(max-width: 768px) 24vw, 150px" />
                   </Link>
                 ))}
               </div>

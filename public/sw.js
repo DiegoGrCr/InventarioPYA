@@ -1,4 +1,4 @@
-const CACHE = 'pya-jalpan-v4';
+const CACHE = 'pya-jalpan-v5';
 
 // Pre-cache shell pages so navegación funciona offline
 const SHELL = ['/', '/pisos', '/banos', '/complementos', '/inventario', '/calculadora'];

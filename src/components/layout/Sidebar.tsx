@@ -49,7 +49,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Menú principal">
         <div className="sidebar-logo">
           <Link href="/" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
-            <Image src="/logo1.png" alt="" width={36} height={36} className="sidebar-logo-mark" />
+            <Image src="/logo-256.webp" alt="" width={36} height={36} className="sidebar-logo-mark" />
             <div className="sidebar-logo-text">
               <h1>Pisos y Azulejos</h1>
               <p>de Jalpan</p>

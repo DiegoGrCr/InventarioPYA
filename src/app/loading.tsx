@@ -6,7 +6,7 @@ export default function RootLoading() {
         <div className="splash-logo-wrap">
           <span className="splash-ring" />
           <span className="splash-ring splash-ring-delay" />
-          <img src="/logo1.png" alt="Pisos y Azulejos de Jalpan" className="splash-logo" />
+          <img src="/logo-256.webp" alt="Pisos y Azulejos de Jalpan" className="splash-logo" />
         </div>
         <h1 className="splash-title">Pisos y Azulejos de Jalpan</h1>
         <p className="splash-subtitle">

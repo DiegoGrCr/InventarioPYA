@@ -78,7 +78,7 @@ export default function Header({ onMenuToggle }: { onMenuToggle: () => void }) {
 
       {isHome ? (
         <Link href="/" className="header-brand">
-          <Image src="/logo1.png" alt="" width={30} height={30} />
+          <Image src="/logo-256.webp" alt="" width={30} height={30} />
           Pisos y Azulejos de Jalpan
         </Link>
       ) : (

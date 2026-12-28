@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Foto from '@/components/Foto'
+import { CARD_SIZES } from '@/lib/fotos'
 import { Mesh } from '@/lib/types'
 import { formatPrice, getStockStatus, getStockLabel } from '@/lib/utils'
 import { Grid3x3 } from 'lucide-react'
@@ -18,14 +19,14 @@ export default function MeshCard({ mesh, priority = false }: { mesh: Mesh; prior
         {mesh.image_url ? (
           <>
             {!imgLoaded && <div className="skeleton" style={{ position: 'absolute', inset: 0 }} />}
-            <Image
+            <Foto
               ref={(el) => {
                 if (el?.complete) setImgLoaded(true)
               }}
               src={mesh.image_url}
               alt={mesh.name}
               fill
-              sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, 280px"
+              sizes={CARD_SIZES}
               priority={priority}
               loading={priority ? undefined : 'lazy'}
               className="card-image"

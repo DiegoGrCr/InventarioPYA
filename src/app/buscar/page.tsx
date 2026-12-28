@@ -1,6 +1,7 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import Image from 'next/image'
+import Foto from '@/components/Foto'
+import { CARD_SIZES } from '@/lib/fotos'
 import { formatPrice, likeSafe } from '@/lib/utils'
 import { Layers, Toilet, Package, Search, Grid3x3, Rows3, Wrench } from 'lucide-react'
 
@@ -109,7 +110,7 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
               <Link key={p.id} href={`/pisos/${p.id}`} className="card fade-in" style={{ textDecoration: 'none' }}>
                 <div className="card-image-wrapper">
                   {p.image_url
-                    ? <Image src={p.image_url} alt={p.name} fill sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, 280px" loading="lazy" className="card-image" />
+                    ? <Foto src={p.image_url} alt={p.name} fill sizes={CARD_SIZES} loading="lazy" className="card-image" />
                     : <div className="card-image-placeholder"><Layers size={48} strokeWidth={1} /></div>}
                   {p.size && <span className="card-image-size-badge">{(p.size as unknown as { label: string }).label}</span>}
                 </div>
@@ -142,7 +143,7 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
               <Link key={m.id} href={`/mallas/${m.id}`} className="card fade-in" style={{ textDecoration: 'none' }}>
                 <div className="card-image-wrapper">
                   {m.image_url
-                    ? <Image src={m.image_url} alt={m.name} fill sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, 280px" loading="lazy" className="card-image" />
+                    ? <Foto src={m.image_url} alt={m.name} fill sizes={CARD_SIZES} loading="lazy" className="card-image" />
                     : <div className="card-image-placeholder"><Grid3x3 size={48} strokeWidth={1} /></div>}
                   {m.size && <span className="card-image-size-badge">{(m.size as unknown as { label: string }).label}</span>}
                 </div>
@@ -175,7 +176,7 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
               <Link key={c.id} href={`/cenefas/${c.id}`} className="card fade-in" style={{ textDecoration: 'none' }}>
                 <div className="card-image-wrapper">
                   {c.image_url
-                    ? <Image src={c.image_url} alt={c.name} fill sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, 280px" loading="lazy" className="card-image" />
+                    ? <Foto src={c.image_url} alt={c.name} fill sizes={CARD_SIZES} loading="lazy" className="card-image" />
                     : <div className="card-image-placeholder"><Rows3 size={48} strokeWidth={1} /></div>}
                   {c.size && <span className="card-image-size-badge">{(c.size as unknown as { label: string }).label}</span>}
                 </div>
@@ -208,7 +209,7 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
               <Link key={b.id} href={`/banos/${b.id}`} className="card fade-in" style={{ textDecoration: 'none' }}>
                 <div className="card-image-wrapper">
                   {b.image_url
-                    ? <Image src={b.image_url} alt={b.name} fill sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, 280px" loading="lazy" className="card-image" />
+                    ? <Foto src={b.image_url} alt={b.name} fill sizes={CARD_SIZES} loading="lazy" className="card-image" />
                     : <div className="card-image-placeholder"><Toilet size={48} strokeWidth={1} /></div>}
                 </div>
                 <div className="card-body">
@@ -237,7 +238,7 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
               <Link key={c.id} href={`/complementos/${c.id}`} className="card fade-in" style={{ textDecoration: 'none' }}>
                 <div className="card-image-wrapper">
                   {c.image_url
-                    ? <Image src={c.image_url} alt={c.name} fill sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, 280px" loading="lazy" className="card-image" />
+                    ? <Foto src={c.image_url} alt={c.name} fill sizes={CARD_SIZES} loading="lazy" className="card-image" />
                     : <div className="card-image-placeholder"><Package size={48} strokeWidth={1} /></div>}
                 </div>
                 <div className="card-body">
@@ -265,7 +266,7 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
               <Link key={v.id} href={`/valvuleria/${v.id}`} className="card fade-in" style={{ textDecoration: 'none' }}>
                 <div className="card-image-wrapper">
                   {v.image_url
-                    ? <Image src={v.image_url} alt={v.name} fill sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, 280px" loading="lazy" className="card-image" />
+                    ? <Foto src={v.image_url} alt={v.name} fill sizes={CARD_SIZES} loading="lazy" className="card-image" />
                     : <div className="card-image-placeholder"><Wrench size={48} strokeWidth={1} /></div>}
                 </div>
                 <div className="card-body">

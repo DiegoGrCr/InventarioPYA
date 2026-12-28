@@ -2,7 +2,8 @@ import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { isAdminSession } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
+import Foto from '@/components/Foto'
+import { CARD_SIZES } from '@/lib/fotos'
 import { Layers, Package, AlertTriangle, Tag, PackageOpen, Plus, Ruler, Calculator, Toilet, Grid3x3, Rows3, Wrench } from 'lucide-react'
 
 export default async function DashboardPage() {
@@ -117,7 +118,7 @@ export default async function DashboardPage() {
             <Link key={p.id} href={`/pisos/${p.id}`} className="card fade-in" style={{ textDecoration: 'none' }}>
               <div className="card-image-wrapper">
                 {p.image_url ? (
-                  <Image src={p.image_url} alt={p.name} fill sizes="280px" className="card-image" />
+                  <Foto src={p.image_url} alt={p.name} fill sizes={CARD_SIZES} className="card-image" />
                 ) : (
                   <div className="card-image-placeholder"><Layers size={48} strokeWidth={1} /></div>
                 )}

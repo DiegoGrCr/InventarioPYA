@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import sharp from 'sharp'
+import { fotoUrl } from '@/lib/fotos'
 
 export const runtime = 'nodejs'
 
@@ -12,7 +13,7 @@ const LONG_SIDE = 640
 async function load(path: string): Promise<Buffer | null> {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL!
   const original = base + BUCKET + path
-  const reduced = original.replace('/object/public/', '/render/image/public/') + '?width=900&height=900&resize=contain'
+  const reduced = fotoUrl(original, 800)
   for (const url of [reduced, original]) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(12000), cache: 'no-store' })

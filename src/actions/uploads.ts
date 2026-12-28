@@ -2,6 +2,8 @@
 
 import { createAdminSupabaseClient } from '@/lib/supabase/adminClient'
 import { requireAdmin } from '@/lib/auth'
+import { FOTO_BUCKET, FOTO_WIDTHS, fotoCopyPath } from '@/lib/fotos'
+import sharp from 'sharp'
 
 // Antes las 5 formas de producto subían directo del navegador a Supabase
 // Storage con la key pública — las políticas del bucket ya no permiten esa
@@ -24,9 +26,29 @@ export async function uploadImage(file: File, folder: string): Promise<{ url: st
   const ext = file.name.split('.').pop()
   const fileName = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
 
-  const { error } = await supabase.storage.from('product-images').upload(fileName, file, { upsert: false })
+  const bucket = supabase.storage.from(FOTO_BUCKET)
+  const { error } = await bucket.upload(fileName, file, { upsert: false })
   if (error) return { error: `No se pudo subir la imagen: ${error.message}` }
 
-  const { data } = supabase.storage.from('product-images').getPublicUrl(fileName)
+  // Copias reducidas que usa la página. Si alguna falla no se cancela el alta:
+  // la página muestra la original mientras tanto (ver components/Foto.tsx).
+  try {
+    const original = Buffer.from(await file.arrayBuffer())
+    await Promise.all(FOTO_WIDTHS.map(async width => {
+      const copy = await sharp(original)
+        .rotate()
+        .resize(width, width, { fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 78 })
+        .toBuffer()
+      const { error: copyError } = await bucket.upload(fotoCopyPath(fileName, width), copy, {
+        contentType: 'image/webp', cacheControl: '31536000', upsert: false,
+      })
+      if (copyError) throw copyError
+    }))
+  } catch (err) {
+    console.error('No se pudieron crear las copias de', fileName, err)
+  }
+
+  const { data } = bucket.getPublicUrl(fileName)
   return { url: data.publicUrl }
 }

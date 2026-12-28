@@ -6,14 +6,13 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '5mb',
     },
   },
+  // Las fotos ya están reducidas en Supabase (ver src/lib/fotos.ts): no se usa
+  // el optimizador de Vercel. Los anchos coinciden con las copias guardadas.
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '*.supabase.co',
-        pathname: '/storage/v1/object/public/**',
-      },
-    ],
+    loader: 'custom',
+    loaderFile: './src/lib/imageLoader.ts',
+    imageSizes: [400],
+    deviceSizes: [800, 1600],
   },
 };
 

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import Image from 'next/image'
+import Foto from '@/components/Foto'
+import { DETAIL_SIZES } from '@/lib/fotos'
 import { Maximize2, X } from 'lucide-react'
 
 interface DetailGalleryProps {
@@ -35,7 +36,7 @@ export default function DetailGallery({ src, alt, badge, placeholder }: DetailGa
       <div className="detail-gallery">
         {src ? (
           <button type="button" className="detail-image" onClick={() => setZoomed(true)} aria-label="Ver foto en grande">
-            <Image src={src} alt={alt} fill sizes="(max-width: 1023px) 100vw, 640px" priority className="detail-image-img" />
+            <Foto src={src} alt={alt} fill sizes={DETAIL_SIZES} priority className="detail-image-img" />
             <span className="detail-zoom-hint"><Maximize2 size={14} /> Ampliar</span>
           </button>
         ) : (
@@ -50,7 +51,7 @@ export default function DetailGallery({ src, alt, badge, placeholder }: DetailGa
             <X size={20} />
           </button>
           <div className="lightbox-img">
-            <Image src={src} alt={alt} fill sizes="100vw" style={{ objectFit: 'contain' }} />
+            <Foto src={src} alt={alt} fill sizes="100vw" style={{ objectFit: 'contain' }} />
           </div>
           {badge && <span className="lightbox-caption">{alt} · {badge}</span>}
         </div>

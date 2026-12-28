@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Foto from '@/components/Foto'
+import { CARD_SIZES } from '@/lib/fotos'
 import { Product } from '@/lib/types'
 import { formatPrice, getStockStatus, getStockLabel, getMaterialLabel } from '@/lib/utils'
 import { Layers } from 'lucide-react'
@@ -18,7 +19,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
         {product.image_url ? (
           <>
             {!imgLoaded && <div className="skeleton" style={{ position: 'absolute', inset: 0 }} />}
-            <Image
+            <Foto
               ref={(el) => {
                 // Si la imagen ya venía cargada del caché del navegador al montar
                 // (ej. tras un refresh), el evento "load" pudo dispararse antes de
@@ -28,7 +29,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
               src={product.image_url}
               alt={product.name}
               fill
-              sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, 280px"
+              sizes={CARD_SIZES}
               priority={priority}
               loading={priority ? undefined : 'lazy'}
               className="card-image"

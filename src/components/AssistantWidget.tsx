@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Foto from '@/components/Foto'
 import Link from 'next/link'
 import { Bot, X, Send, Loader2, Layers } from 'lucide-react'
 
@@ -161,7 +162,7 @@ export default function AssistantWidget() {
                     {m.productos.map(p => (
                       <Link key={p.id} href={`/pisos/${p.id}`} className="assistant-product-card">
                         {p.imagen_url
-                          ? <img src={p.imagen_url} alt={p.nombre} loading="lazy" />
+                          ? <Foto src={p.imagen_url} alt={p.nombre} width={400} height={400} sizes="140px" loading="lazy" />
                           : <div className="assistant-product-noimg"><Layers size={20} strokeWidth={1.5} /></div>}
                         <span className="assistant-product-name">{p.nombre}</span>
                         {p.precio_por_m2 && <span className="assistant-product-price">${p.precio_por_m2}/m²</span>}
