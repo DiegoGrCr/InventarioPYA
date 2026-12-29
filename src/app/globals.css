@@ -2713,11 +2713,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 .price-card-main { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .price-card-main > div { min-width: 0; }
 .calc-open {
-  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  width: 76px; height: 68px; border: 0; border-radius: 14px; background: var(--primary); color: #fff;
-  font-size: 13px; font-weight: 600; cursor: pointer; transition: background var(--transition);
+  flex: none; display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--primary-light); color: var(--primary);
+  cursor: pointer; transition: background var(--transition), color var(--transition);
 }
-.calc-open:hover { background: var(--primary-hover); }
+.calc-open:hover { background: var(--primary); color: #fff; }
 .calc-open:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .calc-dialog { width: min(560px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - 48px)); margin: auto; padding: 0; border: 0; border-radius: 18px; background: var(--bg-surface); color: var(--text); box-shadow: var(--shadow-lg); overflow-y: auto; overscroll-behavior: contain; }
 .calc-dialog::backdrop { background: rgba(12,12,15,0.5); }
@@ -2729,7 +2729,6 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 .calc-dialog .card, .calc-dialog .card:hover { border: 0; border-radius: 0; box-shadow: none; transform: none; }
 .calc-dialog .card-body { padding: 18px 20px 22px; }
 @media (max-width: 768px) {
-  .calc-open { width: 72px; height: 64px; }
   .calc-dialog { width: 100%; max-width: none; margin: auto 0 0; max-height: 88dvh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 /* En celular: barrita que indica que se arrastra hacia abajo para cerrar */

@@ -81,9 +81,8 @@ export default function CalculatorButton({ title, children }: { title: string; c
 
   return (
     <>
-      <button type="button" className="calc-open" onClick={open} aria-haspopup="dialog">
-        <Calculator size={26} strokeWidth={1.75} aria-hidden="true" />
-        <span>Calcular</span>
+      <button type="button" className="calc-open" onClick={open} aria-haspopup="dialog" aria-label="Calcular material" title="Calcular material">
+        <Calculator size={21} strokeWidth={1.75} aria-hidden="true" />
       </button>
       <dialog
         ref={dialogRef}
