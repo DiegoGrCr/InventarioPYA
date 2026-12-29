@@ -1,6 +1,6 @@
 'use client'
 
-import { sizeAreaM2 } from '@/lib/pricing'
+import { boxesAndPieces, sizeAreaM2, unitsToCover } from '@/lib/pricing'
 import { useState, useRef, useEffect } from 'react'
 import { Search, X, Layers, Calculator, ChevronDown } from 'lucide-react'
 import { formatPrice } from '@/lib/utils'
@@ -121,16 +121,14 @@ export default function CalculadoraClient({ products, initialMetros = '' }: { pr
   const pricePiece = price > 0 && m2PerPiece > 0 ? price * m2PerPiece : 0
 
   // Opción A — cajas enteras (ceil), posible sobrante
-  const boxesA    = sqm > 0 && m2Total > 0 ? Math.ceil(m2Total / sqm) : 0
+  const boxesA  = unitsToCover(m2Total, sqm)
   const m2A       = parseFloat((boxesA * sqm).toFixed(4))
   const excessA   = parseFloat((m2A - m2Total).toFixed(4))
   const costA     = boxesA > 0 && priceBox > 0 ? boxesA * priceBox : 0
 
   // Opción B — cajas completas (floor) + piezas sueltas exactas
-  const boxesB       = sqm > 0 && m2Total > 0 ? Math.floor(m2Total / sqm) : 0
+  const { boxes: boxesB, pieces: loosePieces } = boxesAndPieces(m2Total, sqm, m2PerPiece, pcsBox)
   const m2FromBoxesB = parseFloat((boxesB * sqm).toFixed(4))
-  const m2RemB       = parseFloat((m2Total - m2FromBoxesB).toFixed(4))
-  const loosePieces  = m2RemB > 0 && m2PerPiece > 0 ? Math.ceil(m2RemB / m2PerPiece) : 0
   const m2B          = parseFloat((m2FromBoxesB + loosePieces * m2PerPiece).toFixed(4))
   const excessB      = parseFloat((m2B - m2Total).toFixed(4))
   const costB        = (boxesB * priceBox) + (loosePieces * pricePiece)
@@ -140,7 +138,7 @@ export default function CalculadoraClient({ products, initialMetros = '' }: { pr
 
   // Modo "pieza" — el material se vende por pieza individual, sqm = m² por pieza
   const isPieza        = saleUnit === 'pieza'
-  const piecesNeeded   = isPieza && sqm > 0 && m2Total > 0 ? Math.ceil(m2Total / sqm) : 0
+  const piecesNeeded  = isPieza ? unitsToCover(m2Total, sqm) : 0
   const m2Pieza        = parseFloat((piecesNeeded * sqm).toFixed(4))
   const excessPieza    = parseFloat((m2Pieza - m2Total).toFixed(4))
   const pricePerPieza  = price > 0 && sqm > 0 ? price * sqm : 0
@@ -391,7 +389,7 @@ export default function CalculadoraClient({ products, initialMetros = '' }: { pr
                 <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--primary-hover)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Piezas necesarias
                 </span>
-                {excessPieza > 0 && (
+                {excessPieza >= 0.005 && (
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                     sobran {excessPieza.toFixed(2)} m²
                   </span>
@@ -428,7 +426,7 @@ export default function CalculadoraClient({ products, initialMetros = '' }: { pr
               <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--primary-hover)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Opción A — Solo cajas completas
               </span>
-              {excessA > 0 && (
+              {excessA >= 0.005 && (
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                   sobran {excessA.toFixed(2)} m²
                 </span>
@@ -464,7 +462,7 @@ export default function CalculadoraClient({ products, initialMetros = '' }: { pr
                 <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Opción B — Cajas + piezas sueltas
                 </span>
-                {excessB >= 0 && (
+                {excessB > -0.01 && (
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                     {excessB < 0.001 ? 'exacto' : `sobran ${excessB.toFixed(2)} m²`}
                   </span>

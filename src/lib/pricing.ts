@@ -49,3 +49,24 @@ export function sizeLabel(width: number, height: number): string {
   const f = (n: number) => String(Math.round(n * 100) / 100)
   return `${f(width)}x${f(height)}`
 }
+
+// Los m² se muestran con 2 decimales, así que un dato tecleado puede diferir
+// hasta 0.005 m² del real. Sin este margen, escribir justo lo que cubren las
+// piezas (2.16) pedía una pieza de más.
+const M2_TOLERANCE = 0.0051
+
+/** Unidades enteras (cajas o piezas) para cubrir `m2`, mínimo una. */
+export function unitsToCover(m2: number, m2PerUnit: number): number {
+  if (!(m2 > 0) || !(m2PerUnit > 0)) return 0
+  return Math.max(1, Math.ceil((m2 - M2_TOLERANCE) / m2PerUnit))
+}
+
+/** Cajas completas + piezas sueltas para cubrir `m2`. */
+export function boxesAndPieces(m2: number, m2PerBox: number, m2PerPiece: number, piecesPerBox: number) {
+  if (!(m2 > 0) || !(m2PerBox > 0)) return { boxes: 0, pieces: 0 }
+  const boxes = Math.floor((m2 + M2_TOLERANCE) / m2PerBox)
+  const rest = m2 - boxes * m2PerBox
+  const pieces = rest > M2_TOLERANCE ? unitsToCover(rest, m2PerPiece) : 0
+  // Si las sueltas ya completan una caja, se entrega la caja
+  return piecesPerBox > 0 && pieces >= piecesPerBox ? { boxes: boxes + 1, pieces: 0 } : { boxes, pieces }
+}

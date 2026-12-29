@@ -1,6 +1,6 @@
 'use client'
 
-import { sizeAreaM2 } from '@/lib/pricing'
+import { boxesAndPieces, sizeAreaM2, unitsToCover } from '@/lib/pricing'
 import { useState } from 'react'
 import { formatPrice } from '@/lib/utils'
 
@@ -57,23 +57,21 @@ export default function ProductCalculator({
   const pricePiece  = pricePerSqm && m2PerPiece ? pricePerSqm * m2PerPiece : 0
 
   // Opción A — solo cajas enteras (ceil), posible sobrante
-  const boxesA  = !isPieza && sqm > 0 && m2Total > 0 ? Math.ceil(m2Total / sqm) : 0
+  const boxesA  = isPieza ? 0 : unitsToCover(m2Total, sqm)
   const m2A     = parseFloat((boxesA * sqm).toFixed(4))
   const excessA = parseFloat((m2A - m2Total).toFixed(4))
   const costA   = boxesA > 0 && priceBox > 0 ? boxesA * priceBox : 0
 
   // Opción B — cajas (floor) + piezas sueltas
-  const boxesB       = !isPieza && sqm > 0 && m2Total > 0 ? Math.floor(m2Total / sqm) : 0
+  const { boxes: boxesB, pieces: loosePieces } = boxesAndPieces(isPieza ? 0 : m2Total, sqm, m2PerPiece, pcsBox)
   const m2FromBoxesB = parseFloat((boxesB * sqm).toFixed(4))
-  const m2RemB       = parseFloat((m2Total - m2FromBoxesB).toFixed(4))
-  const loosePieces  = m2RemB > 0 && m2PerPiece > 0 ? Math.ceil(m2RemB / m2PerPiece) : 0
   const m2B          = parseFloat((m2FromBoxesB + loosePieces * m2PerPiece).toFixed(4))
   const excessB      = parseFloat((m2B - m2Total).toFixed(4))
   const costB        = boxesB * priceBox + loosePieces * pricePiece
   const showOptionB  = !isPieza && loosePieces > 0 && sqm > 0 && pcsBox > 0
 
   // ── Pisos (pieza) ────────────────────────────────────────────────────────
-  const piecesNeeded  = isPieza && sqm > 0 && m2Total > 0 ? Math.ceil(m2Total / sqm) : 0
+  const piecesNeeded  = isPieza ? unitsToCover(m2Total, sqm) : 0
   const supplierBoxes = isPieza && pcsBox && piecesNeeded > 0 ? Math.ceil(piecesNeeded / pcsBox) : 0
   const costPieza     = pricePerBox && piecesNeeded > 0 ? piecesNeeded * pricePerBox : 0
 
@@ -175,7 +173,7 @@ export default function ProductCalculator({
                   <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--primary-hover)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Opción A — Solo cajas completas
                   </span>
-                  {excessA > 0 && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>sobran {excessA.toFixed(2)} m²</span>}
+                  {excessA >= 0.005 && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>sobran {excessA.toFixed(2)} m²</span>}
                 </div>
                 <div style={{ padding: '12px 14px', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <div style={{ textAlign: 'center', minWidth: '60px' }}>
