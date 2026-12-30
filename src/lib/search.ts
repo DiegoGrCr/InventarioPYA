@@ -3,6 +3,8 @@
 export function normalize(text: string): string {
   return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1x')
+    // El punto solo cuenta dentro de un número (60.5), no al final de una frase
+    .replace(/\.(?!\d)|(?<!\d)\./g, ' ')
     .replace(/[^a-z0-9.]+/g, ' ')
     .trim()
 }
