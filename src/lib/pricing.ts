@@ -70,3 +70,14 @@ export function boxesAndPieces(m2: number, m2PerBox: number, m2PerPiece: number,
   // Si las sueltas ya completan una caja, se entrega la caja
   return piecesPerBox > 0 && pieces >= piecesPerBox ? { boxes: boxes + 1, pieces: 0 } : { boxes, pieces }
 }
+
+// Calibrada contra etiqueta del bote (5 kg, separación 3 mm):
+// 20×20→12 m², 40×40→22 m², 60×60→30 m²
+export function calcGroutKgPerSqm(widthCm: number, heightCm: number, jointMm: number): number {
+  return 4.58 * (widthCm + heightCm) / (widthCm * heightCm) * (jointMm / 3)
+}
+
+/** m² que hay en existencia: sqm_per_box es de la caja o, si se vende por pieza, de la pieza. */
+export function stockM2(p: { stock: number; sqm_per_box: number | null }): number {
+  return Math.round(p.stock * (p.sqm_per_box || 0) * 100) / 100
+}

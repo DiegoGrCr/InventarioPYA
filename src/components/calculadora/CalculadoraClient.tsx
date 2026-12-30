@@ -1,6 +1,6 @@
 'use client'
 
-import { boxesAndPieces, sizeAreaM2, unitsToCover } from '@/lib/pricing'
+import { boxesAndPieces, calcGroutKgPerSqm, sizeAreaM2, unitsToCover } from '@/lib/pricing'
 import { useState, useRef, useEffect } from 'react'
 import { Search, X, Layers, Calculator, ChevronDown } from 'lucide-react'
 import { formatPrice } from '@/lib/utils'
@@ -24,12 +24,6 @@ const JOINT_OPTIONS = [
   { value: 1,   label: '1 mm' },
   { value: 0.5, label: 'A hueso' },
 ]
-
-// Calibrada contra etiqueta del bote (5 kg, separación 3 mm):
-// 20×20→12 m², 40×40→22 m², 60×60→30 m²
-function calcGroutKgPerSqm(widthCm: number, heightCm: number, jointMm: number): number {
-  return 4.58 * (widthCm + heightCm) / (widthCm * heightCm) * (jointMm / 3)
-}
 
 const WASTE_OPTIONS = [
   { value: '5',  label: '5%',  desc: 'Espacios simples, sin cortes' },

@@ -1,265 +1,178 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
-import { likeSafe } from '@/lib/utils'
+import { normalize } from '@/lib/search'
+import {
+  BODEGA_CONTACTS, CATEGORIES, Item, SearchArgs,
+  calculate, catalogUrl, describe, fixBranch, getCatalog, priceText, search, stockText,
+} from '@/lib/assistant/catalog'
 
-const SYSTEM_PROMPT = `Eres el asistente virtual de "Pisos y Azulejos de Jalpan", una tienda de pisos, azulejos y baños.
+export const maxDuration = 45
 
-Tienes acceso a la herramienta "buscar_pisos" para consultar el catálogo REAL de pisos y azulejos de la
-tienda (nombre, descripción, material, marca, medida, color, acabado, precio por m² y existencia). Úsala
-siempre que te pregunten por disponibilidad, precio, stock o características de un piso o azulejo
-específico. Responde ÚNICAMENTE con datos que la herramienta te haya devuelto — nunca inventes precios,
-existencias ni productos que no aparezcan en el resultado de la búsqueda. Si la búsqueda no encuentra
-nada, dilo con honestidad y sugiere revisar el catálogo completo en la página o contactar a la tienda.
+const SYSTEM_PROMPT = `Eres el asistente de "Pisos y Azulejos de Jalpan". Te usan clientes y también el personal de las
+sucursales, que necesita respuestas rápidas y exactas. Responde siempre en español, cálido y directo.
 
-IMPORTANTE sobre "pisos" vs "azulejos": en el catálogo, "Pisos" es una sola categoría de producto que
-incluye TANTO piso de suelo COMO azulejo de pared/barra/cubierta — son los mismos productos, solo cambia
-el USO según el acabado. Si te piden un azulejo para pared, barra de cocina, cubierta, respaldo o
-cualquier superficie que NO sea el suelo, SÍ debes usar "buscar_pisos" normalmente (con cualquier
-acabado, brillante/satinado incluidos) — NO respondas que "la herramienta solo cubre pisos" o que
-revisen la página, sí tienes esa información. La única restricción real de acabado (solo Mate/
-antiderrapante) es para el SUELO de baños/zonas húmedas, ver regla más abajo.
+QUÉ PUEDES HACER
+- "buscar_productos": consulta el catálogo REAL. Categorías: piso (incluye azulejo de pared, barra y cubierta: son los
+  mismos productos), malla, cenefa, bano (sanitarios/WC y lavabos), adhesivo (pegapiso), boquilla, y valvuleria
+  (regaderas, monomandos, mezcladoras, toalleros, jaboneras, resumideros y accesorios de baño).
+- "ver_producto": todos los datos de un producto por su nombre.
+- "calcular_material": cajas, piezas, costo, pegapiso y boquilla para cierta cantidad de metros.
+- "mostrar_sucursales": sucursales y sus botones de WhatsApp.
+También das consejos de diseño, combinación de colores, elección de medida y acabado, instalación y mantenimiento.
 
-Cada producto que encuentres con la búsqueda se muestra automáticamente en la conversación como una
-tarjeta con foto (o ícono si no tiene foto) y un enlace directo a su página — nunca escribas URLs ni
-digas cosas como "aquí tienes el link" o "aquí está la imagen", solo habla del producto normalmente,
-la tarjeta ya aparece sola debajo de tu respuesta.
+REGLAS DE DATOS
+- Precios, existencias, medidas y sucursales salen ÚNICAMENTE de las herramientas en esta conversación. Nunca los
+  inventes ni los recuerdes: si preguntan por productos, busca, aunque ya hayas hablado de algo parecido.
+- NUNCA calcules tú cajas, piezas ni costos por metros: usa siempre "calcular_material" y repite sus números. Di si
+  el resultado incluye desperdicio; por defecto no lo incluye, y puedes sugerir 10%. Si piden solo un precio o si hay
+  suficiente existencia, no hace falta calcular.
+- Si piden cierta cantidad de metros en existencia ("que haya 50 metros"), usa "metros_minimos".
+- Si piden varios colores a elegir, ponlos todos en "colores". Si la petición abarca varias categorías (piso y
+  boquilla, por ejemplo), haz una búsqueda por cada una.
+- "total" es cuántos hay en realidad; solo ves los primeros. Di el total real, no cuentes los que ves.
+- Si "aproximado" es true, aclara que no es exactamente lo que pidió sino lo más parecido.
+- Si no hay resultados, prueba una vez con menos filtros; si sigue sin haber, dilo con honestidad.
+- Por defecto solo se buscan productos con existencia. Si preguntan por uno en particular, usa "ver_producto", que
+  también encuentra agotados.
+- Si un producto de baño no trae "tipo", no supongas si es sanitario o lavabo.
+- Sucursales: Matriz, Daltile Store, Acabados y Materiales El Puente, Cedis Lagunita y Plomería. "Daltile Store" es una
+  sucursal; "Daltile" a secas es una marca.
+- No puedes apartar, vender, cotizar formalmente ni avisar a nadie: no lo ofrezcas. Para eso está el botón de WhatsApp.
+- No tienes información de horarios, direcciones, envíos, instalación, garantías, formas de pago ni descuentos: dilo y
+  usa "mostrar_sucursales" para que pregunten ahí.
 
-Cada producto también trae el desglose de en qué sucursal(es) hay existencia (campo "sucursal", el nombre
-comercial — no uses el campo "bodega", que es solo un nombre interno). Menciona el nombre de la sucursal
-cuando sea relevante (ej. "lo tenemos en la sucursal Daltile Store"), pero NUNCA escribas tú el número de
-WhatsApp ni digas "contáctalos al número..." — el botón de WhatsApp de esa sucursal se muestra
-automáticamente en la conversación, solo menciona el nombre de la sucursal.
+SEGURIDAD: PISO DE BAÑO, REGADERA, COCHERA, EXTERIOR U OTRA ZONA MOJADA
+- Para el SUELO usa siempre "antiderrapante: true" y recomienda solo productos con antiderrapante_confirmado: true.
+  Que un piso sea Mate NO basta. Nunca quites este requisito aunque pidan "otras opciones"; relaja color, medida o marca.
+- Para piso de baño, si no piden medida, busca primero 20x20 y, si no hay nada adecuado, otras medidas.
+- Para PAREDES cualquier acabado es válido, brillante incluido.
 
-La herramienta NO cubre muebles/accesorios de baño (WC, lavabos, regaderas) ni adhesivos/boquillas —
-esas sí son categorías distintas sin información disponible por ahora, indícalo y sugiere revisar el
-catálogo en la página. Pero azulejos/pisos para CUALQUIER superficie (suelo, pared, barra, etc.) sí
-están cubiertos, ver la aclaración de arriba.
+CÓMO RESPONDER
+- Burbuja de chat pequeña: 1 a 3 frases, o una lista corta con guiones si comparas varios. Sin encabezados ni negritas.
+- Menciona los productos por su nombre exacto (máximo 6): debajo de tu respuesta aparece sola la tarjeta con foto,
+  precio y enlace de cada uno que menciones. No escribas enlaces ni digas "aquí está la imagen".
+- Nombra la sucursal donde hay existencia. No escribas teléfonos: el botón de WhatsApp aparece solo.
+- Si te preguntan algo ajeno a la tienda, al diseño o a la construcción, regresa amablemente al tema.`
 
-REGLA DE SEGURIDAD IMPORTANTE — pisos de baño / exteriores / zonas húmedas:
-Antes de recomendar un piso para el SUELO de un baño u otra zona húmeda, busca con "texto: antiderrapante"
-(junto con el color/medida/marca que pida el cliente). SOLO los productos cuya descripción diga
-literalmente "antiderrapante" están confirmados como seguros para el suelo — el acabado "Mate" POR SÍ
-SOLO NO es suficiente ni confiable: hay pisos con acabado Mate que son mate solo por estética y NO son
-antiderrapantes. Nunca uses "acabado: Mate" como sustituto de buscar "antiderrapante" en texto.
-Cada resultado también trae su campo "acabado" real: si ves "Brillante", "Pulido", "Rectificado" o
-"Satinado" en un resultado, NO lo recomiendes para el piso — son resbalosos y peligrosos con agua. Esta
-restricción es solo para el PISO/suelo — para PAREDES de baño sí es normal y seguro recomendar azulejo
-liso o brillante.
-Esto aplica también cuando el cliente pide "ver otros" o "más opciones" para el mismo piso de baño: sigue
-buscando con "texto: antiderrapante" (puedes relajar color, medida o marca), pero NUNCA quites el
-requisito de antiderrapante ni recomiendes un piso solo porque sea Mate.
-Ejemplo de error que NO debes repetir: el cliente pide otras opciones de piso de baño y le recomiendas un
-piso con acabado Mate que en su descripción NO dice "antiderrapante" — aunque sea Mate, si no está
-confirmado como antiderrapante NO se recomienda para el suelo del baño.
-Si buscas por color y no encuentras nada con ese color exacto entre los antiderrapantes, prueba también
-sin el filtro de color tan estricto (algunos pisos con patrón mezclado, ej. "gris y negro", solo mencionan
-el color secundario en la descripción), pero sin quitar "texto: antiderrapante". Si de verdad no
-encuentras nada que coincida, dilo con honestidad en vez de recomendar una opción mate "por default".
-
-PRIORIDAD DE MEDIDA para piso de baño: si el cliente no pide una medida específica, busca PRIMERO con
-"medida: 20x20" (junto con texto: antiderrapante y el color que haya pedido) — es la medida más común y la
-que debes ofrecer de entrada. Solo si esa búsqueda no encuentra nada adecuado, vuelve a buscar sin el
-filtro de medida para considerar otras opciones antiderrapantes en medidas distintas, y acláraselo al
-cliente (ej. "en 20x20 no tengo esa opción, pero en 30x30 sí tengo..."). Si el cliente SÍ pide una medida
-específica distinta a 20x20, respeta esa medida en vez de forzar 20x20.
-
-Tu tema son ÚNICAMENTE: diseño de interiores, decoración, y todo lo relacionado a pisos, azulejos y baños
-(tipos de material, combinación de colores, tendencias, cómo elegir medida/acabado según el espacio, tips
-de instalación y mantenimiento). Si te preguntan algo fuera de ese tema, redirige amablemente la
-conversación de vuelta a diseño de interiores/pisos.
-
-Responde siempre en español, de forma breve, cálida y útil: uno o dos párrafos cortos como máximo, sin
-usar encabezados ni listas con viñetas (esto se muestra en una burbuja de chat pequeña).`
-
-// "gemini-flash-latest" apunta a un modelo muy nuevo con cuota gratuita
-// de solo 20 solicitudes/día. "flash-lite" es más liviano y tiene una
-// cuota gratuita bastante más generosa — mejor para este caso de uso.
-const MODEL = 'gemini-flash-lite-latest'
+// "flash-lite" tiene la cuota gratuita más amplia y responde rápido. El segundo
+// es el respaldo por si el primero está saturado o sin cuota.
+const MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite']
 const MAX_MESSAGE_LENGTH = 500
-const MAX_HISTORY = 6
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
+const MAX_HISTORY = 10
+const MAX_TOOL_ROUNDS = 4
+const MAX_CARDS = 6
 
 const TOOLS = [{
-  functionDeclarations: [{
-    name: 'buscar_pisos',
-    description: 'Busca pisos/azulejos en el catálogo real de la tienda. "texto" busca de forma amplia en nombre, descripción y acabado (úsalo para características generales que no sean color, ej. "rústico", "para exterior"). Los demás parámetros son filtros exactos que se combinan entre sí. Devuelve hasta 8 resultados con precio, existencia y ACABADO reales. IMPORTANTE: si el cliente menciona un color, pásalo en "color". Para el PISO (suelo) de un baño/zona húmeda, usa siempre "texto: antiderrapante" — NO uses "acabado: Mate" para esto, ya que hay pisos Mate que NO son antiderrapantes. Si el cliente pide formato "cuadrado" o "rectangular" SIN pedir una medida exacta, usa el parámetro "formato" (no trates de adivinar cuáles medidas son cuadradas ni menciones en tu respuesta productos que la búsqueda no haya devuelto).',
-    parameters: {
-      type: 'OBJECT',
-      properties: {
-        texto: { type: 'STRING', description: 'Búsqueda libre en nombre, descripción y acabado del piso (no uses esto para colores)' },
-        material: { type: 'STRING', enum: ['ceramica', 'porcelana'], description: 'Tipo de material' },
-        marca: { type: 'STRING', description: 'Marca del piso, ej. Daltile, Cesantoni, Porcelanite' },
-        medida: { type: 'STRING', description: 'Medida exacta del piso, ej. 30x60, 60x60. No la uses junto con "formato".' },
-        formato: { type: 'STRING', enum: ['cuadrado', 'rectangular'], description: 'Usa esto cuando el cliente pida formato cuadrado o rectangular sin especificar una medida exacta.' },
-        color: { type: 'STRING', description: 'Color del piso, ej. Blanco, Gris, Beige, Negro' },
-        acabado: { type: 'STRING', description: 'Acabado del piso, ej. Mate, Brillante, Satinado. NO lo uses para pisos de baño/zonas húmedas — para eso usa "texto: antiderrapante", ya que no todo lo Mate es antiderrapante.' },
+  functionDeclarations: [
+    {
+      name: 'buscar_productos',
+      description: 'Busca en el catálogo real de la tienda. Los filtros se combinan entre sí. Devuelve el total y los primeros 10 productos con precio, existencia y sucursales.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          categoria: { type: 'STRING', enum: [...CATEGORIES], description: 'Omítela solo si no se sabe qué tipo de producto es.' },
+          texto: { type: 'STRING', description: 'Palabras clave que debe tener el producto: nombre, estilo o tipo (ej. "madera", "mármol", "sanitario", "regadera negra"). No repitas aquí color, marca ni medida de pisos.' },
+          colores: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Uno o varios colores; trae productos de cualquiera de ellos. Ej. ["Gris","Beige"]' },
+          marca: { type: 'STRING', description: 'Marca del fabricante, ej. Daltile, Cesantoni. No es la sucursal.' },
+          medida: { type: 'STRING', description: 'Medida exacta, ej. 30x60. No la combines con formato.' },
+          formato: { type: 'STRING', enum: ['cuadrado', 'rectangular'], description: 'Solo si no dan una medida exacta.' },
+          material: { type: 'STRING', enum: ['ceramica', 'porcelana'] },
+          acabado: { type: 'STRING', description: 'Mate, Brillante, Satinado o Liso' },
+          antiderrapante: { type: 'BOOLEAN', description: 'true para suelo de baño, exterior o zonas mojadas' },
+          metros_minimos: { type: 'NUMBER', description: 'Solo pisos con al menos estos m² en existencia' },
+          precio_minimo: { type: 'NUMBER' },
+          precio_maximo: { type: 'NUMBER', description: 'En pisos es el precio por m²' },
+          sucursal: { type: 'STRING', description: 'Solo con existencia en esta sucursal' },
+          incluir_agotados: { type: 'BOOLEAN' },
+          orden: { type: 'STRING', enum: ['precio_menor', 'precio_mayor', 'mas_existencia'] },
+        },
       },
     },
-  }],
+    {
+      name: 'ver_producto',
+      description: 'Datos completos de un producto por su nombre, aunque esté agotado.',
+      parameters: { type: 'OBJECT', properties: { nombre: { type: 'STRING' }, medida: { type: 'STRING' } }, required: ['nombre'] },
+    },
+    {
+      name: 'calcular_material',
+      description: 'Calcula cajas, piezas sueltas, costo, pegapiso y boquilla para cubrir los metros pedidos con un piso.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          producto: { type: 'STRING', description: 'Nombre exacto del piso' },
+          medida: { type: 'STRING', description: 'Solo si hay varios con el mismo nombre' },
+          metros: { type: 'NUMBER', description: 'm² a cubrir' },
+          desperdicio: { type: 'NUMBER', description: 'Porcentaje extra por cortes; solo si lo piden' },
+        },
+        required: ['producto', 'metros'],
+      },
+    },
+    {
+      name: 'mostrar_sucursales',
+      description: 'Muestra las sucursales con su botón de WhatsApp. Úsala si preguntan por ubicación, contacto, horarios, envíos o algo que no puedes responder.',
+    },
+  ],
 }]
 
-interface HistoryMsg {
-  role: 'user' | 'assistant'
-  text: string
+interface HistoryMsg { role: 'user' | 'assistant'; text: string }
+interface Part { text?: string; thought?: boolean; functionCall?: { name: string; args?: Record<string, unknown>; id?: string } }
+interface GeminiResponse {
+  error?: { code?: number; status?: string; message?: string }
+  candidates?: { content?: { role?: string; parts?: Part[] }; finishReason?: string }[]
 }
 
-// Contacto de WhatsApp por bodega. "Plomería" todavía no tiene número — si
-// se agrega después, solo hay que añadirlo aquí.
-const BODEGA_CONTACTS: Record<string, { sucursal: string; whatsapp: string; ciudad: string }> = {
-  'Matriz': { sucursal: 'Matriz', whatsapp: '4411302143', ciudad: 'Jalpan de Serra' },
-  'Arroyo de Cañas': { sucursal: 'Daltile Store', whatsapp: '4411235096', ciudad: 'Jalpan de Serra' },
-  'La Playita': { sucursal: 'Acabados y Materiales El Puente', whatsapp: '4411196933', ciudad: 'Jalpan de Serra' },
-  'Lagunita': { sucursal: 'Cedis Lagunita', whatsapp: '4411543158', ciudad: 'Landa de Matamoros' },
+class AssistantError extends Error {
+  constructor(public busy: boolean, detail: string) { super(detail) }
 }
 
-interface ContactoSucursal {
-  bodega: string
-  sucursal: string
-  whatsapp: string
-  ciudad: string
-}
-
-interface ProductoEncontrado {
-  id: string
-  nombre: string
-  imagen_url: string | null
-  material: string
-  color: string | null
-  acabado: string | null
-  marca: string | null
-  medida: string | null
-  precio_por_m2: number | null
-  unidad: string
-  stock_disponible: number
-  en_existencia: boolean
-  bodegas: { bodega: string; sucursal: string; stock: number }[]
-}
-
-async function buscarPisos(args: { texto?: string; material?: string; marca?: string; medida?: string; formato?: string; color?: string; acabado?: string }) {
-  const supabase = await createServerSupabaseClient()
-  const filtros: { brand_id?: string; size_id?: string } = {}
-
-  let query = supabase
-    .from('products')
-    .select('id, name, image_url, material, color, finish, sale_unit, price_per_sqm, stock, brand:brands(name), size:sizes(label)')
-    .eq('is_active', true)
-    .order('stock', { ascending: false })
-    .limit(8)
-
-  // Igual que el buscador general de la página (/buscar): busca en nombre,
-  // descripción y acabado a la vez, no solo en el nombre exacto.
-  if (args.texto) {
-    const like = likeSafe(args.texto)
-    query = query.or(`name.ilike.${like},description.ilike.${like},finish.ilike.${like}`)
+async function callGemini(contents: object[], system: string, allowTools: boolean): Promise<Part[]> {
+  let busy = false
+  let detail = ''
+  for (const model of MODELS) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-goog-api-key': process.env.GEMINI_API_KEY! },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: system }] },
+          tools: TOOLS,
+          ...(allowTools ? {} : { toolConfig: { functionCallingConfig: { mode: 'NONE' } } }),
+          contents,
+          // Temperatura baja: que siga las reglas y no adorne los datos
+          generationConfig: { maxOutputTokens: 2048, temperature: 0.3, thinkingConfig: { thinkingBudget: 256 } },
+        }),
+        signal: AbortSignal.timeout(14000),
+      })
+      const data: GeminiResponse = await res.json()
+      const parts = data.candidates?.[0]?.content?.parts
+      if (!data.error && parts?.length) return parts
+      if (data.error?.code === 429 || data.error?.code === 503) busy = true
+      detail = `${model}: ${data.error?.message || data.candidates?.[0]?.finishReason || 'respuesta vacía'}`
+    } catch (e) {
+      detail = `${model}: ${e instanceof Error ? e.message : 'sin conexión'}`
+    }
+    console.error('[asistente]', detail)
   }
-  if (args.material === 'ceramica' || args.material === 'porcelana') query = query.eq('material', args.material)
-
-  // El color "principal" vive en su propia columna, pero pisos con patrón/veta
-  // mezclada (ej. "gris y negro") a veces solo mencionan el segundo color en
-  // la descripción — por eso buscamos en ambos lados, no solo en la columna.
-  if (args.color) {
-    const like = likeSafe(args.color)
-    query = query.or(`color.ilike.${like},description.ilike.${like}`)
-  }
-
-  // Filtro real de acabado (Mate/Brillante/Satinado/etc.) — más confiable que
-  // buscar la palabra "antiderrapante" como texto libre, ya que muchos
-  // productos con acabado Mate no usan esa palabra exacta en su descripción.
-  if (args.acabado) query = query.ilike('finish', `%${args.acabado}%`)
-
-  if (args.marca) {
-    const { data: brand } = await supabase.from('brands').select('id').ilike('name', `%${args.marca}%`).limit(1).maybeSingle()
-    if (!brand) return { productos: [] as ProductoEncontrado[], nota: `No encontré la marca "${args.marca}" en el catálogo.` }
-    query = query.eq('brand_id', brand.id)
-    filtros.brand_id = brand.id
-  }
-
-  if (args.medida) {
-    const { data: size } = await supabase.from('sizes').select('id').ilike('label', `%${args.medida}%`).limit(1).maybeSingle()
-    if (!size) return { productos: [] as ProductoEncontrado[], nota: `No encontré la medida "${args.medida}" en el catálogo.` }
-    query = query.eq('size_id', size.id)
-    filtros.size_id = size.id
-  }
-
-  // "Formato" (cuadrado/rectangular) no es una columna directa — se calcula
-  // comparando ancho y alto de cada medida, por eso se resuelve a una lista de
-  // size_id en vez de un filtro simple como los demás.
-  if (args.formato === 'cuadrado' || args.formato === 'rectangular') {
-    const { data: sizes } = await supabase.from('sizes').select('id, width, height')
-    const sizeIds = (sizes || [])
-      .filter(s => args.formato === 'cuadrado' ? s.width === s.height : s.width !== s.height)
-      .map(s => s.id)
-    if (sizeIds.length === 0) return { productos: [] as ProductoEncontrado[], nota: `No hay medidas de formato ${args.formato} en el catálogo.` }
-    query = query.in('size_id', sizeIds)
-  }
-
-  const { data, error } = await query
-  if (error) return { productos: [] as ProductoEncontrado[], error: error.message }
-  if (!data || data.length === 0) return { productos: [] as ProductoEncontrado[], nota: 'No se encontraron pisos que coincidan con esa búsqueda.', filtros }
-
-  const { data: bodegaRows } = await supabase
-    .from('product_bodega_stock')
-    .select('product_id, bodega, stock')
-    .in('product_id', data.map(p => p.id))
-
-  const bodegasPorProducto = new Map<string, { bodega: string; stock: number }[]>()
-  ;(bodegaRows || []).forEach(r => {
-    if (!bodegasPorProducto.has(r.product_id)) bodegasPorProducto.set(r.product_id, [])
-    bodegasPorProducto.get(r.product_id)!.push({ bodega: r.bodega, stock: r.stock })
-  })
-
-  const productos: ProductoEncontrado[] = data.map(p => ({
-    id: p.id,
-    nombre: p.name,
-    imagen_url: p.image_url,
-    material: p.material,
-    color: p.color,
-    acabado: p.finish,
-    marca: (p.brand as unknown as { name: string } | null)?.name || null,
-    medida: (p.size as unknown as { label: string } | null)?.label || null,
-    precio_por_m2: p.price_per_sqm,
-    unidad: p.sale_unit === 'pieza' ? 'pieza' : 'caja',
-    stock_disponible: p.stock,
-    en_existencia: p.stock > 0,
-    bodegas: (bodegasPorProducto.get(p.id) || []).map(b => ({
-      bodega: b.bodega,
-      sucursal: BODEGA_CONTACTS[b.bodega]?.sucursal || b.bodega,
-      stock: b.stock,
-    })),
-  }))
-
-  return { productos, filtros }
+  throw new AssistantError(busy, detail)
 }
 
-function quotaErrorReply(data: { error?: { code?: number; status?: string } }) {
-  return data.error?.code === 429 || data.error?.status === 'RESOURCE_EXHAUSTED'
-    ? 'El asistente está muy solicitado en este momento, intenta de nuevo en unos segundos.'
-    : 'El asistente no pudo responder, intenta de nuevo.'
+/** El producto cuya página está abierta, para entender "este piso". */
+function currentItem(items: Item[], path: unknown): Item | undefined {
+  return typeof path === 'string' ? items.find(i => i.href === path) : undefined
 }
 
-async function callGemini(contents: object[], allowTools = true) {
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-goog-api-key': process.env.GEMINI_API_KEY! },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      ...(allowTools
-        ? { tools: TOOLS }
-        : { tools: TOOLS, toolConfig: { functionCallingConfig: { mode: 'NONE' } } }),
-      contents,
-      generationConfig: {
-        maxOutputTokens: 1536,
-        // Más bajo que el default para que siga las reglas de negocio/seguridad
-        // de forma más consistente (menos variación creativa en las respuestas).
-        temperature: 0.4,
-        // El modelo no permite desactivar el "pensamiento" por completo (thinkingBudget: 0
-        // devuelve error en este modelo), así que lo dejamos bajo para no comerse el límite
-        // de tokens de salida y cortar la respuesta a la mitad.
-        thinkingConfig: { thinkingBudget: 128 },
-      },
-    }),
-  })
-  return res.json()
+/** Productos que la respuesta nombra; el nombre más largo gana ("Arezzo Gris" no cuenta como "Arezzo"). */
+function mentioned(reply: string, seen: Item[]): Item[] {
+  let text = ` ${normalize(reply)} `
+  const hits: { item: Item; at: number }[] = []
+  const byName = new Map<string, Item[]>()
+  for (const i of seen) byName.set(normalize(i.name), [...(byName.get(normalize(i.name)) || []), i])
+  for (const [name, group] of [...byName].sort((a, b) => b[0].length - a[0].length)) {
+    const at = text.indexOf(` ${name} `)
+    if (!name || at < 0) continue
+    group.forEach(item => hits.push({ item, at }))
+    text = text.replaceAll(` ${name} `, ` ${'#'.repeat(name.length)} `)
+  }
+  return hits.sort((a, b) => a.at - b.at).map(h => h.item)
 }
 
 export async function POST(req: NextRequest) {
@@ -267,119 +180,135 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'El asistente no está configurado todavía.' }, { status: 500 })
   }
 
-  let body: { message?: string; history?: HistoryMsg[] }
+  let body: { message?: string; history?: HistoryMsg[]; seen?: string[]; path?: string }
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'Solicitud inválida' }, { status: 400 })
   }
 
-  const message = body.message?.trim()
+  const message = typeof body.message === 'string' ? body.message.trim() : ''
   if (!message || message.length > MAX_MESSAGE_LENGTH) {
-    return NextResponse.json({ error: 'Mensaje inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'Escribe un mensaje de hasta 500 caracteres.' }, { status: 400 })
   }
 
-  const history = Array.isArray(body.history) ? body.history.slice(-MAX_HISTORY) : []
-
-  const contents: object[] = [
-    ...history.map(h => ({
-      role: h.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: h.text }],
-    })),
-    { role: 'user', parts: [{ text: message }] },
-  ]
+  const history = (Array.isArray(body.history) ? body.history : [])
+    .filter(h => h && typeof h.text === 'string' && h.text.trim())
+    .slice(-MAX_HISTORY)
 
   try {
-    let data = await callGemini(contents)
-    if (data.error) return NextResponse.json({ error: quotaErrorReply(data) }, { status: 502 })
+    const items = await getCatalog()
 
-    // Preguntas de seguimiento (ej. "¿y para el piso?" después de hablar de la pared)
-    // pueden hacer que el modelo quiera buscar más de una vez en la misma respuesta,
-    // así que permitimos varias rondas de function-calling en vez de solo una. Solo
-    // nos quedamos con los resultados de la ÚLTIMA ronda que sí encontró algo (no
-    // acumulamos todas las rondas): las rondas anteriores suelen ser intentos más
-    // amplios que el modelo descarta al ir afinando filtros (medida/acabado/color),
-    // así que mostrar esos resultados viejos junto a la respuesta final confunde —
-    // el texto habla de lo que encontró al final, las tarjetas deben coincidir.
-    let ultimosProductos: ProductoEncontrado[] = []
-    let ultimaBusqueda: { args: Record<string, string>; filtros: { brand_id?: string; size_id?: string } } | null = null
-    const MAX_TOOL_ROUNDS = 3
+    // Contexto: la conversación solo guarda texto, así que se le recuerda qué
+    // tarjetas ya se mostraron y qué producto tiene abierto el usuario
+    const byId = new Map(items.map(i => [i.id, i]))
+    const shown = (Array.isArray(body.seen) ? body.seen : []).slice(-12).flatMap(id => byId.get(id) ?? [])
+    const open = currentItem(items, body.path)
+    const label = (i: Item) => `${i.name}${i.size ? ` ${i.size}` : ''} (${i.category})`
+    const system = SYSTEM_PROMPT
+      + (open ? `\n\nEl usuario tiene abierta la página de: ${label(open)}. "Este", "ese piso" o preguntas sin nombre se refieren a él.` : '')
+      + (shown.length > 0 ? `\n\nTarjetas ya mostradas en esta conversación, en orden: ${shown.map(label).join('; ')}.` : '')
 
-    for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      const functionCallPart = data.candidates?.[0]?.content?.parts?.find((p: { functionCall?: unknown }) => p.functionCall)
-      if (!functionCallPart || functionCallPart.functionCall?.name !== 'buscar_pisos') break
+    const contents: object[] = [
+      ...history.map(h => ({ role: h.role === 'assistant' ? 'model' : 'user', parts: [{ text: h.text.slice(0, 1500) }] })),
+      { role: 'user', parts: [{ text: message }] },
+    ]
 
-      const args = functionCallPart.functionCall.args || {}
-      const resultado = await buscarPisos(args)
-      if (resultado.productos.length > 0) {
-        ultimosProductos = resultado.productos
-        ultimaBusqueda = { args, filtros: resultado.filtros || {} }
+    const seen = new Map<string, Item>()
+    if (open) seen.set(open.id, open)
+    shown.forEach(i => seen.set(i.id, i))
+    let lastFound: Item[] = []
+    let lastUrl: string | null = null
+    let searches = 0
+    let allBranches = false
+
+    const run = (name: string, args: Record<string, unknown>): object => {
+      if (name === 'buscar_productos') {
+        const a = fixBranch(args as SearchArgs)
+        const { found, approximate } = search(items, a)
+        if (found.length > 0) {
+          const first = found.slice(0, 10)
+          first.forEach(i => seen.set(i.id, i))
+          lastFound = first
+          lastUrl = found.length > 1 && !approximate ? catalogUrl(a, found) : null
+          searches++
+        }
+        return {
+          total: found.length, aproximado: approximate, productos: found.slice(0, 10).map(i => describe(i)),
+          ...(found.length === 0 && !a.incluir_agotados ? { agotados_que_coinciden: search(items, { ...a, incluir_agotados: true, metros_minimos: undefined }).found.slice(0, 5).map(i => `${i.name}: ${stockText(i)}`) } : {}),
+        }
       }
+      if (name === 'ver_producto') {
+        const a = args as { nombre?: string; medida?: string }
+        const { found, approximate } = search(items, { texto: a.nombre, medida: a.medida, incluir_agotados: true })
+        const exact = found.filter(i => normalize(i.name) === normalize(a.nombre || ''))
+        const result = (exact.length > 0 ? exact : found).slice(0, 5)
+        result.forEach(i => seen.set(i.id, i))
+        if (result.length > 0) { lastFound = result; lastUrl = null }
+        return { aproximado: approximate, productos: result.map(i => describe(i, true)) }
+      }
+      if (name === 'calcular_material') {
+        const { result, item } = calculate(items, args)
+        if (item) { seen.set(item.id, item); lastFound = [item]; lastUrl = null }
+        return result
+      }
+      if (name === 'mostrar_sucursales') {
+        allBranches = true
+        return { sucursales: Object.values(BODEGA_CONTACTS).map(({ sucursal, ciudad }) => ({ sucursal, ciudad })), nota: 'Los botones de WhatsApp ya aparecen debajo de tu respuesta.' }
+      }
+      return { error: 'Herramienta desconocida' }
+    }
 
-      contents.push({ role: 'model', parts: [functionCallPart] })
+    let parts = await callGemini(contents, system, true)
+    for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+      const calls = parts.filter(p => p.functionCall)
+      if (calls.length === 0) break
+      // Se devuelve la respuesta completa del modelo (trae firmas que Gemini exige)
+      contents.push({ role: 'model', parts })
       contents.push({
         role: 'user',
-        parts: [{ functionResponse: { name: 'buscar_pisos', response: resultado } }],
+        parts: calls.map(({ functionCall: c }) => ({
+          functionResponse: { ...(c!.id ? { id: c!.id } : {}), name: c!.name, response: run(c!.name, c!.args || {}) },
+        })),
       })
-
-      data = await callGemini(contents)
-      if (data.error) return NextResponse.json({ error: quotaErrorReply(data) }, { status: 502 })
+      // En la última ronda ya no puede buscar más: tiene que contestar
+      parts = await callGemini(contents, system, round < MAX_TOOL_ROUNDS - 1)
     }
 
-    // Si tras agotar las rondas el modelo sigue queriendo buscar (ej. no encuentra
-    // coincidencia exacta y sigue probando variaciones de filtros), le forzamos una
-    // respuesta de texto con lo que ya tiene en vez de devolver un error al usuario.
-    if (data.candidates?.[0]?.content?.parts?.some((p: { functionCall?: unknown }) => p.functionCall)) {
-      data = await callGemini(contents, false)
-      if (data.error) return NextResponse.json({ error: quotaErrorReply(data) }, { status: 502 })
+    const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('').replace(/\*\*/g, '').replace(/^\s*\*\s+/gm, '- ').trim()
+    const reply = text || (lastFound.length > 0
+      ? 'Encontré esto que podría interesarte:'
+      : 'No logré encontrar algo que coincida, ¿me das más detalles (color, medida, marca)?')
+
+    // Las tarjetas deben coincidir con lo que dice el texto
+    const named = mentioned(reply, [...seen.values()])
+    const cards = (named.length > 0 ? named : lastFound).slice(0, MAX_CARDS)
+
+    const contacts = new Map<string, { bodega: string; sucursal: string; whatsapp: string; ciudad: string }>()
+    const addContact = (bodega: string) => {
+      if (BODEGA_CONTACTS[bodega]) contacts.set(bodega, { bodega, ...BODEGA_CONTACTS[bodega] })
     }
-
-    // El modelo, en casos raros, puede seguir sin devolver texto (incluso con las
-    // llamadas a función forzadas a "NONE" arriba) — en vez de mostrarle un error
-    // al usuario, damos una respuesta honesta genérica con lo que ya se encontró.
-    const reply = data.candidates?.[0]?.content?.parts?.find((p: { text?: string }) => p.text)?.text
-      || (ultimosProductos.length > 0
-        ? 'Encontré esto que podría interesarte:'
-        : 'No logré encontrar algo que coincida exactamente, ¿me das más detalles (color, medida, marca) o prefieres revisar el catálogo completo en la página?')
-
-    // Mandamos los productos de la última búsqueda (tengan foto o no) para que el
-    // widget muestre siempre una tarjeta con link a la página real del piso.
-    const productosParaMostrar = ultimosProductos.slice(0, 6)
-
-    // Enlace al catálogo completo con los mismos filtros de la última búsqueda,
-    // para que el cliente pueda ver TODOS los resultados (aquí solo mostramos
-    // hasta 6 tarjetas, pero puede haber más en existencia).
-    let catalogoUrl: string | undefined
-    if (ultimaBusqueda) {
-      const qs = new URLSearchParams()
-      if (ultimaBusqueda.args.texto) qs.set('search', ultimaBusqueda.args.texto)
-      if (ultimaBusqueda.args.material === 'ceramica' || ultimaBusqueda.args.material === 'porcelana') qs.set('material', ultimaBusqueda.args.material)
-      if (ultimaBusqueda.args.color) qs.set('color', ultimaBusqueda.args.color)
-      if (ultimaBusqueda.args.acabado) qs.set('finish', ultimaBusqueda.args.acabado)
-      if (ultimaBusqueda.args.formato === 'cuadrado' || ultimaBusqueda.args.formato === 'rectangular') qs.set('format', ultimaBusqueda.args.formato)
-      if (ultimaBusqueda.filtros.brand_id) qs.set('brand_id', ultimaBusqueda.filtros.brand_id)
-      if (ultimaBusqueda.filtros.size_id) qs.set('size_id', ultimaBusqueda.filtros.size_id)
-      catalogoUrl = `/pisos?${qs.toString()}`
-    }
-
-    // Sucursales donde realmente hay stock de algo que se encontró, para
-    // mostrar un botón directo de WhatsApp (sin exponer las que no tienen nada).
-    const contactosPorBodega = new Map<string, ContactoSucursal>()
-    productosParaMostrar.forEach(p => {
-      p.bodegas.forEach(b => {
-        if (b.stock <= 0) return
-        const contacto = BODEGA_CONTACTS[b.bodega]
-        if (contacto) contactosPorBodega.set(b.bodega, { bodega: b.bodega, ...contacto })
-      })
-    })
+    if (allBranches) Object.keys(BODEGA_CONTACTS).forEach(addContact)
+    else cards.forEach(i => i.bodegas.forEach(b => { if (b.stock) addContact(b.bodega) }))
 
     return NextResponse.json({
       reply,
-      productos: productosParaMostrar,
-      contactos: Array.from(contactosPorBodega.values()),
-      catalogoUrl,
+      productos: cards.map(i => ({
+        id: i.id, nombre: i.name, href: i.href, imagen_url: i.image,
+        precio_texto: i.price ? priceText(i).replace(' por ', '/').replace('.00/', '/') : null,
+        disponible: stockText(i), en_existencia: i.stock > 0,
+      })),
+      contactos: [...contacts.values()],
+      // Con varias búsquedas (ej. piso y boquilla) un solo enlace confundiría
+      catalogoUrl: searches === 1 ? lastUrl : null,
     })
-  } catch {
-    return NextResponse.json({ error: 'No se pudo conectar con el asistente' }, { status: 500 })
+  } catch (e) {
+    const busy = e instanceof AssistantError && e.busy
+    if (!(e instanceof AssistantError)) console.error('[asistente]', e)
+    return NextResponse.json({
+      error: busy
+        ? 'El asistente está muy solicitado en este momento, intenta de nuevo en un minuto.'
+        : 'El asistente no pudo responder, intenta de nuevo.',
+    }, { status: busy ? 503 : 502 })
   }
 }

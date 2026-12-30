@@ -1064,6 +1064,73 @@ a.stat-card:hover, .stat-card:hover { border-color: var(--border-strong); box-sh
 .filter-chip:hover { border-color: var(--border-strong); color: var(--text); }
 .filter-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
+/* Pisos: metros que se necesitan y colores */
+.pisos-filters { margin-bottom: 22px; }
+.pisos-filters .filters-bar { margin-bottom: 10px; }
+.filter-m2 {
+  flex-shrink: 0;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-hover);
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: text;
+}
+.filter-m2:focus-within, .filter-m2.active { border-color: var(--primary); background: var(--bg-surface); color: var(--text); }
+.filter-m2 input {
+  width: 52px;
+  border: none;
+  outline: none;
+  background: none;
+  text-align: center;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--primary);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.filter-m2 input::-webkit-outer-spin-button, .filter-m2 input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.color-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.color-chip {
+  flex-shrink: 0;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.color-chip:hover { border-color: var(--border-strong); color: var(--text); }
+.color-chip.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: 600; }
+.color-chip i {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+}
+.color-chip i.is-multi { background: linear-gradient(135deg, #d9c3a0 0 33%, #9a9c9b 33% 66%, #33638f 66%); }
+@media (max-width: 768px) {
+  .filter-m2 { background: var(--bg-surface); }
+  .color-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .color-filter::-webkit-scrollbar { display: none; }
+}
+
 /* =====================================================================
    TABS (segmentado)
    ===================================================================== */
@@ -1642,6 +1709,22 @@ a.stat-card:hover, .stat-card:hover { border-color: var(--border-strong); box-sh
 }
 
 .assistant-product-price { font-size: 11px; font-weight: 700; color: var(--text); }
+
+.assistant-product-stock { font-size: 10px; color: var(--text-secondary); line-height: 1.3; }
+
+.assistant-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.assistant-suggestion {
+  padding: 8px 12px;
+  border: 1px solid var(--primary-border);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.assistant-suggestion:hover { border-color: var(--primary); }
 
 .assistant-product-out {
   position: absolute;

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Foto from '@/components/Foto'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Bot, X, Send, Loader2, Layers } from 'lucide-react'
 
 const GREETING_STORAGE_KEY = 'assistant_greeting_date'
@@ -23,8 +24,10 @@ function WhatsAppIcon({ size = 16 }: { size?: number }) {
 interface ProductoEncontrado {
   id: string
   nombre: string
+  href: string
   imagen_url: string | null
-  precio_por_m2: number | null
+  precio_texto: string | null
+  disponible: string
   en_existencia: boolean
 }
 
@@ -40,15 +43,25 @@ interface Msg {
   text: string
   productos?: ProductoEncontrado[]
   contactos?: ContactoSucursal[]
-  catalogoUrl?: string
+  catalogoUrl?: string | null
+  /** Aviso de falla: no forma parte de la conversación */
+  failed?: boolean
 }
 
 const WELCOME: Msg = {
   role: 'assistant',
-  text: '¡Hola! 👋 Soy tu asistente de diseño (versión de prueba). Pregúntame sobre pisos, azulejos, baños o cómo combinar tu espacio.',
+  text: '¡Hola! 👋 Pregúntame por precios, existencias, cuántas cajas necesitas o cómo combinar tu espacio.',
 }
 
+const SUGGESTIONS = [
+  'Pisos grises con 50 m² o más',
+  'Antiderrapante para baño',
+  '¿Qué sanitarios tienen?',
+  'Boquilla negra',
+]
+
 export default function AssistantWidget() {
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<Msg[]>([WELCOME])
   const [input, setInput] = useState('')
@@ -86,11 +99,12 @@ export default function AssistantWidget() {
     return () => clearTimeout(hideTimer)
   }, [greeting])
 
-  const send = async () => {
-    const text = input.trim()
+  const send = async (preset?: string) => {
+    const text = (preset ?? input).trim()
     if (!text || loading) return
 
-    const history = messages
+    const history = messages.filter(m => m !== WELCOME && !m.failed).map(({ role, text }) => ({ role, text }))
+    const seen = [...new Set(messages.flatMap(m => m.productos?.map(p => p.id) ?? []))]
     const nextMessages = [...messages, { role: 'user' as const, text }]
     setMessages(nextMessages)
     setInput('')
@@ -100,7 +114,7 @@ export default function AssistantWidget() {
       const res = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history }),
+        body: JSON.stringify({ message: text, history: history.slice(-10), seen: seen.slice(-12), path: pathname }),
       })
       const data = await res.json()
       setMessages(prev => [...prev, {
@@ -109,9 +123,10 @@ export default function AssistantWidget() {
         productos: data.productos,
         contactos: data.contactos,
         catalogoUrl: data.catalogoUrl,
+        failed: !data.reply,
       }])
     } catch {
-      setMessages(prev => [...prev, { role: 'assistant', text: 'No pude conectarme, intenta de nuevo en un momento.' }])
+      setMessages(prev => [...prev, { role: 'assistant', text: 'No pude conectarme, intenta de nuevo en un momento.', failed: true }])
     } finally {
       setLoading(false)
     }
@@ -138,7 +153,7 @@ export default function AssistantWidget() {
       <button
         className={`assistant-fab${open ? ' assistant-fab-open' : ''}`}
         onClick={() => { if (greeting) dismissGreeting(); setOpen(o => !o) }}
-        aria-label="Asistente de diseño"
+        aria-label="Asistente"
       >
         {open ? <X size={22} /> : <Bot size={24} />}
       </button>
@@ -148,8 +163,8 @@ export default function AssistantWidget() {
           <div className="assistant-panel-header">
             <Bot size={18} />
             <div>
-              <strong>Asistente de diseño</strong>
-              <span>Versión de prueba</span>
+              <strong>Asistente</strong>
+              <span>Precios, existencias y diseño</span>
             </div>
           </div>
 
@@ -160,12 +175,13 @@ export default function AssistantWidget() {
                 {m.productos && m.productos.length > 0 && (
                   <div className="assistant-products">
                     {m.productos.map(p => (
-                      <Link key={p.id} href={`/pisos/${p.id}`} className="assistant-product-card">
+                      <Link key={p.id} href={p.href} className="assistant-product-card">
                         {p.imagen_url
                           ? <Foto src={p.imagen_url} alt={p.nombre} width={400} height={400} sizes="140px" loading="lazy" />
                           : <div className="assistant-product-noimg"><Layers size={20} strokeWidth={1.5} /></div>}
                         <span className="assistant-product-name">{p.nombre}</span>
-                        {p.precio_por_m2 && <span className="assistant-product-price">${p.precio_por_m2}/m²</span>}
+                        {p.precio_texto && <span className="assistant-product-price">{p.precio_texto}</span>}
+                        {p.en_existencia && <span className="assistant-product-stock">{p.disponible}</span>}
                         {!p.en_existencia && <span className="assistant-product-out">Agotado</span>}
                       </Link>
                     ))}
@@ -195,6 +211,13 @@ export default function AssistantWidget() {
                 )}
               </div>
             ))}
+            {messages.length === 1 && !loading && (
+              <div className="assistant-suggestions">
+                {SUGGESTIONS.map(q => (
+                  <button key={q} type="button" className="assistant-suggestion" onClick={() => send(q)}>{q}</button>
+                ))}
+              </div>
+            )}
             {loading && (
               <div className="assistant-msg assistant">
                 <Loader2 size={14} className="spin" />
@@ -205,13 +228,14 @@ export default function AssistantWidget() {
           <div className="assistant-input-row">
             <input
               className="form-input"
-              placeholder="Pregunta algo sobre diseño..."
+              placeholder="Escribe tu pregunta..."
+              maxLength={500}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') send() }}
               disabled={loading}
             />
-            <button className="btn btn-primary btn-icon" onClick={send} disabled={loading || !input.trim()}>
+            <button className="btn btn-primary btn-icon" onClick={() => send()} disabled={loading || !input.trim()} aria-label="Enviar">
               <Send size={16} />
             </button>
           </div>

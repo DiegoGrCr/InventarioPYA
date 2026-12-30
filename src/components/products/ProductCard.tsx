@@ -6,9 +6,10 @@ import Foto from '@/components/Foto'
 import { CARD_SIZES } from '@/lib/fotos'
 import { Product } from '@/lib/types'
 import { formatPrice, getStockStatus, getStockLabel, getMaterialLabel } from '@/lib/utils'
+import { stockM2 } from '@/lib/pricing'
 import { Layers } from 'lucide-react'
 
-export default function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
+export default function ProductCard({ product, priority = false, showM2 = false }: { product: Product; priority?: boolean; showM2?: boolean }) {
   const [imgLoaded, setImgLoaded] = useState(false)
   const stockStatus = getStockStatus(product.stock)
   const badgeClass = stockStatus === 'available' ? 'badge-success' : stockStatus === 'low' ? 'badge-warning' : 'badge-danger'
@@ -69,7 +70,9 @@ export default function ProductCard({ product, priority = false }: { product: Pr
           }
         </span>
         <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-          Stock: {product.stock} {product.sale_unit === 'pieza' ? 'piezas' : 'cajas'}
+          {showM2
+            ? <><strong style={{ color: 'var(--primary)' }}>{stockM2(product).toLocaleString('es-MX')} m²</strong> · {product.stock} {product.sale_unit === 'pieza' ? 'pzs' : 'cajas'}</>
+            : <>Stock: {product.stock} {product.sale_unit === 'pieza' ? 'piezas' : 'cajas'}</>}
         </span>
       </div>
     </Link>
